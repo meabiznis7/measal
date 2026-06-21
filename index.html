@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="https://measal.com/favicon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="https://measal.com/measal-logo-512.png">
+    <link rel="apple-touch-icon" href="https://measal.com/measal-logo-512.png">
+    <link rel="shortcut icon" href="https://measal.com/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Measal ile çalış, planla, başar. Pomodoro zamanlayıcı, günlük & yıllık planlayıcı, soru arşivi ve zihin haritası tek platformda.">
+
+    <!-- Open Graph / Facebook / Google önizleme görseli -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://measal.com/">
+    <meta property="og:title" content="Measal | Yeni Nesil Çalışma Ekosistemi">
+    <meta property="og:description" content="Measal ile çalış, planla, başar. Pomodoro zamanlayıcı, günlük & yıllık planlayıcı, soru arşivi ve zihin haritası tek platformda.">
+    <meta property="og:image" content="https://measal.com/measal-logo-512.png">
+    <meta property="og:image:width" content="512">
+    <meta property="og:image:height" content="512">
+    <meta property="og:locale" content="tr_TR">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Measal | Yeni Nesil Çalışma Ekosistemi">
+    <meta name="twitter:description" content="Measal ile çalış, planla, başar.">
+    <meta name="twitter:image" content="https://measal.com/measal-logo-512.png">
+
+    <link rel="canonical" href="https://measal.com/">
+
+    <title>Measal | Yeni Nesil Çalışma Ekosistemi</title>
+
+    <!-- Google'a marka/logo bilgisi: arama sonucunda logo ve site adı için -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "Measal",
+      "alternateName": "measal",
+      "url": "https://measal.com/",
+      "logo": "https://measal.com/measal-logo-512.png",
+      "sameAs": []
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Measal",
+      "url": "https://measal.com/",
+      "inLanguage": "tr",
+      "description": "Measal ile çalış, planla, başar. Pomodoro zamanlayıcı, günlük & yıllık planlayıcı, soru arşivi ve zihin haritası tek platformda."
+    }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --orange: #E8620A;
+            --orange-light: #FFF0E8;
+            --orange-border: #F0874A;
+            --bg: #f0eeea;
+            --surface: #ffffff;
+            --border: #dedad3;
+            --text: #1a1a1a;
+            --muted: #888;
+        }
+        html, body {
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            font-size: 15px;
+        }
+
+        /* ── HEADER ── */
+        header {
+            background: var(--surface);
+            border-bottom: 2px solid var(--orange);
+            padding: 16px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 12px rgba(232,98,10,0.08);
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+        .logo-badge {
+            background: var(--orange);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 5px;
+            letter-spacing: 0.04em;
+        }
+        .logo-text { font-size: 20px; font-weight: 900; letter-spacing: -0.5px; }
+        .logo-text .t-mea { color: #1a1a1a; }
+        .logo-text .t-sal { color: var(--orange); }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-user {
+            font-size: 13.5px;
+            color: var(--muted);
+            font-weight: 500;
+            margin-right: 4px;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .nbtn {
+            padding: 9px 22px;
+            border-radius: 9px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1.5px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            transition: all 0.15s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .nbtn:hover { border-color: var(--orange); color: var(--orange); }
+        .nbtn.fill { background: var(--orange); color: #fff; border-color: var(--orange); }
+        .nbtn.fill:hover { background: #c4530a; border-color: #c4530a; }
+        .nbtn.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+        .nbtn.ghost:hover { border-color: #c5c0b8; color: var(--text); background: var(--bg); }
+
+        /* ── HERO ── */
+        .hero {
+            padding: 62px 40px 24px;
+            max-width: 1100px;
+        }
+        .hero h1 {
+            font-size: 46px;
+            font-weight: 900;
+            color: var(--text);
+            line-height: 1.04;
+            letter-spacing: -2px;
+            margin-bottom: 14px;
+        }
+        .hero h1 em {
+            color: var(--orange);
+            font-style: normal;
+            display: block;
+        }
+        .hero-sub {
+            font-size: 15px;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 26px 40px 0;
+        }
+
+        /* ── CARDS ── */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            padding: 24px 40px 72px;
+            max-width: 1100px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 18px;
+            padding: 26px 22px 22px;
+            cursor: pointer;
+            transition: all 0.18s;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            text-decoration: none;
+            color: inherit;
+        }
+        .card:hover {
+            border-color: var(--orange-border);
+            box-shadow: 0 6px 22px rgba(232,98,10,0.10);
+            transform: translateY(-2px);
+        }
+        .card.active {
+            border-color: var(--orange);
+            background: #FFF8F5;
+        }
+        .card.active:hover {
+            box-shadow: 0 6px 22px rgba(232,98,10,0.16);
+        }
+        .card.soon-card {
+            cursor: default;
+        }
+        .card.ghost {
+            opacity: 0.28;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        .ci {
+            width: 56px;
+            height: 56px;
+            border-radius: 15px;
+            background: #f5f4f1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+        .card.active .ci { background: var(--orange-light); }
+
+        .card-bottom { display: flex; flex-direction: column; gap: 8px; }
+        .card-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text);
+        }
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .card-desc {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        .go {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--orange);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: #fff;
+            font-size: 16px;
+            transition: transform 0.15s;
+        }
+        .card:hover .go { transform: translateX(2px); }
+
+        .soon-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            padding: 4px 11px;
+            border-radius: 99px;
+            background: var(--bg);
+            color: #aaa;
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        /* ── AUTH AREA ── */
+        #loggedInNav {
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+        #loggedOutNav {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 22px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .footer-logo strong { color: var(--orange); font-weight: 800; }
+        .footer-links {
+            display: flex;
+            gap: 20px;
+        }
+        .footer-links a {
+            font-size: 12.5px;
+            color: var(--muted);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .footer-links a:hover { color: var(--orange); }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 900px) {
+            .cards { grid-template-columns: repeat(2, 1fr); padding: 20px 24px 48px; }
+            .hero { padding: 48px 24px 20px; }
+            .hero h1 { font-size: 38px; }
+            header { padding: 14px 24px; }
+            .divider { margin: 20px 24px 0; }
+            footer { padding: 18px 24px; }
+        }
+        @media (max-width: 560px) {
+            .cards { grid-template-columns: 1fr; gap: 12px; padding: 16px 16px 40px; }
+            .hero { padding: 36px 16px 16px; }
+            .hero h1 { font-size: 32px; letter-spacing: -1.2px; }
+            header { padding: 12px 16px; }
+            .divider { margin: 16px 16px 0; }
+            footer { padding: 16px 16px; flex-direction: column; align-items: flex-start; }
+        }
+
+        /* ── WELCOME POPUP (eski — kaldırıldı) ── */
+        .wp-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 48px 52px 40px;
+            width: 100%; max-width: 430px;
+            text-align: center;
+            box-shadow: 0 28px 80px rgba(232,98,10,0.18), 0 4px 20px rgba(0,0,0,0.08);
+            animation: wpIn 0.42s cubic-bezier(.22,.9,.36,1);
+        }
+        @keyframes wpIn {
+            from { opacity: 0; transform: translateY(18px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .wp-logo {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 68px; height: 68px; border-radius: 18px;
+            background: var(--orange); color: white;
+            font-size: 24px; font-weight: 900;
+            margin-bottom: 22px;
+            box-shadow: 0 10px 26px rgba(232,98,10,0.35);
+        }
+        .wp-title {
+            font-size: 26px; font-weight: 900; color: var(--text);
+            letter-spacing: -0.8px; margin-bottom: 10px; line-height: 1.15;
+        }
+        .wp-title span { color: var(--orange); }
+        .wp-sub {
+            font-size: 14px; color: var(--muted); line-height: 1.65;
+            margin-bottom: 28px; max-width: 320px; margin-left: auto; margin-right: auto;
+        }
+        .wp-chips {
+            display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+        .wp-chip {
+            display: inline-flex; align-items: center; gap: 5px;
+            background: var(--orange-light); border: 1px solid var(--orange-border);
+            border-radius: 99px; padding: 5px 13px;
+            font-size: 12px; font-weight: 700; color: var(--orange);
+        }
+        .wp-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%; padding: 15px 20px; border-radius: 13px; border: none;
+            background: var(--orange); color: white; font-size: 16px; font-weight: 800;
+            cursor: pointer; transition: all 0.18s;
+            box-shadow: 0 8px 24px rgba(232,98,10,0.32);
+        }
+        .wp-btn:hover { background: #c4530a; transform: translateY(-2px); }
+        .wp-btn:active { transform: translateY(0); }
+
+        /* ---- SPLASH SCREEN ---- */
+        #splash {
+            position: fixed; inset: 0; z-index: 9999;
+            background: linear-gradient(135deg, #fdf6f0 0%, #f5ede4 50%, #fbeee4 100%);
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+        #splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .splash-card {
+            background: white;
+            border-radius: 28px;
+            padding: 56px 48px 48px;
+            max-width: 460px; width: 100%;
+            text-align: center;
+            box-shadow: 0 24px 80px rgba(232,98,10,0.13), 0 4px 24px rgba(0,0,0,0.06);
+            animation: splashIn 0.55s cubic-bezier(0.34,1.56,0.64,1) both;
+        }
+        @keyframes splashIn {
+            from { opacity: 0; transform: scale(0.88) translateY(24px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .splash-icon {
+            width: 80px; height: 80px; border-radius: 20px;
+            display: block;
+            margin: 0 auto 32px;
+            box-shadow: 0 12px 32px rgba(232,98,10,0.35);
+        }
+        .splash-title {
+            font-size: 28px; font-weight: 900; margin-bottom: 10px; color: #1a1a1a;
+            letter-spacing: -0.6px; line-height: 1.15;
+        }
+        .splash-title span { color: var(--orange); }
+        .splash-slogan {
+            font-size: 18px; font-weight: 800; margin-bottom: 10px; color: #1a1a1a;
+            letter-spacing: -0.3px;
+        }
+        .splash-slogan span { color: var(--orange); }
+        .splash-desc {
+            font-size: 13.5px; color: #aaa; line-height: 1.65;
+            max-width: 260px; margin: 0 auto 36px;
+        }
+        .splash-btn {
+            width: 100%; padding: 17px;
+            background: var(--orange); color: white;
+            border: none; border-radius: 13px;
+            font-size: 15px; font-weight: 800; cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+            box-shadow: 0 8px 24px rgba(232,98,10,0.3);
+            letter-spacing: 0.02em;
+        }
+        .splash-btn:hover { background: #c4530a; transform: translateY(-2px); box-shadow: 0 12px 30px rgba(232,98,10,0.35); }
+        .splash-btn:active { transform: translateY(0); }
+    </style>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+<div id="splash">
+    <div class="splash-card">
+        <img src="logo-icon.svg" alt="measal" class="splash-icon">
+        <div class="splash-title">Çalış. Planla. <span>Başar.</span></div>
+        <p class="splash-desc">Çalışma yolculuğuna başlamaya hazır mısın?</p>
+        <button class="splash-btn" id="splashBtn">Hadi Başlayalım →</button>
+    </div>
+</div>
+
+
+<header>
+    <a href="index.html" class="logo">
+        <img src="logo-icon.svg" alt="measal" style="width:40px;height:40px;border-radius:9px;display:block;">
+        <span class="logo-text"><span class="t-mea">mea</span><span class="t-sal">sal</span></span>
+    </a>
+    <nav class="nav-right">
+        <div id="loggedOutNav">
+            <a href="login.html" class="nbtn">Giriş Yap</a>
+            <a href="register.html" class="nbtn fill">Kayıt Ol</a>
+        </div>
+        <div id="loggedInNav">
+            <span class="nav-user" id="navUserName"></span>
+            <a href="dashboard.html" class="nbtn" id="panelLink">Mesajlarım</a>
+            <button class="nbtn ghost" id="logoutBtn">Çıkış Yap</button>
+        </div>
+    </nav>
+</header>
+
+<div class="hero">
+    <h1>Çalış. Planla.<em>Başar.</em></h1>
+    <p class="hero-sub">Hangi modülle başlamak istiyorsun?</p>
+</div>
+
+<div class="divider"></div>
+
+<div class="cards">
+    <!-- Aktif modül -->
+    <a href="deneme.html" class="card active">
+        <div class="ci">📝</div>
+        <div class="card-bottom">
+            <div class="card-title">Deneme Oluştur</div>
+            <div class="card-footer">
+                <span class="card-desc">Test & sınav kitapçığı hazırla</span>
+                <div class="go">→</div>
+            </div>
+        </div>
+    </a>
+
+    <a href="kronometre.html" class="card active">
+        <div class="ci">⏱</div>
+        <div class="card-bottom">
+            <div class="card-title">Kronometre</div>
+            <div class="card-footer">
+                <span class="card-desc">Pomodoro & süre takibi</span>
+                <div class="go">→</div>
+            </div>
+        </div>
+    </a>
+
+    <!-- Yakında gelecek modüller -->
+
+    <div class="card soon-card">
+        <div class="ci">📅</div>
+        <div class="card-bottom">
+            <div class="card-title">Planlayıcı</div>
+            <div class="card-footer">
+                <span class="card-desc">Günlük & yıllık plan</span>
+                <span class="soon-badge">YAKINDA</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card soon-card">
+        <div class="ci">🗂</div>
+        <div class="card-bottom">
+            <div class="card-title">Soru Arşivi</div>
+            <div class="card-footer">
+                <span class="card-desc">Soruları kategorize et</span>
+                <span class="soon-badge">YAKINDA</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card soon-card">
+        <div class="ci">🧠</div>
+        <div class="card-bottom">
+            <div class="card-title">Zihin Haritası</div>
+            <div class="card-footer">
+                <span class="card-desc">Canvas kavram haritası</span>
+                <span class="soon-badge">YAKINDA</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card ghost">
+        <div class="ci">＋</div>
+        <div class="card-bottom">
+            <div class="card-title">Yeni Modül</div>
+            <div class="card-footer">
+                <span class="card-desc">Daha fazlası geliyor</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div class="footer-logo">
+        <img src="logo-icon.svg" alt="measal" style="width:30px;height:30px;border-radius:7px;display:inline-block;vertical-align:middle;">
+        <span><strong>measal.com</strong> &mdash; Çalış. Planla. Başar.</span>
+    </div>
+    <div class="footer-links">
+        <a href="#" onclick="openSupportModal(); return false;">İletişim</a>
+        <a href="dashboard.html">Panelim</a>
+        <a href="login.html">Giriş Yap</a>
+    </div>
+</footer>
+
+<!-- İletişim / Destek Modal -->
+<div id="supportModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.48); z-index:300; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#fff; border-radius:16px; padding:28px; width:100%; max-width:430px; box-shadow:0 20px 60px rgba(0,0,0,0.25); max-height:90vh; overflow-y:auto;">
+        <h2 style="font-size:16px; font-weight:800; color:var(--orange); margin-bottom:18px;">✉️ Bizimle İletişime Geçin</h2>
+
+        <div id="supportLoginNotice" style="display:none; background:var(--orange-light); border:1px solid var(--orange-border); border-radius:8px; padding:9px 12px; font-size:12px; color:#9c4a08; font-weight:600; margin-bottom:14px;">
+            Mesajınızı takip edebilmek için giriş yapmanız gerekecek.
+        </div>
+
+        <div style="display:flex; gap:6px; margin-bottom:16px;">
+            <button class="support-type-btn" id="typeBtn-yardim" onclick="setSupportType('yardim')" style="flex:1; padding:8px 6px; border-radius:8px; border:1.5px solid var(--border); background:var(--bg); color:var(--muted); font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s;">❓ Yardım</button>
+            <button class="support-type-btn" id="typeBtn-oneri" onclick="setSupportType('oneri')" style="flex:1; padding:8px 6px; border-radius:8px; border:1.5px solid var(--border); background:var(--bg); color:var(--muted); font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s;">💡 Öneri</button>
+            <button class="support-type-btn" id="typeBtn-iletisim" onclick="setSupportType('iletisim')" style="flex:1; padding:8px 6px; border-radius:8px; border:1.5px solid var(--border); background:var(--orange-light); border-color:var(--orange); color:var(--orange); font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s;">✉️ İletişim</button>
+        </div>
+
+        <div id="supportFormWrap">
+            <div style="margin-bottom:13px;">
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.04em;">Adınız *</label>
+                <input type="text" id="sName" placeholder="Adınız Soyadınız" style="width:100%; border:1.5px solid var(--border); border-radius:8px; padding:10px 13px; font-size:14px; font-family:inherit; color:var(--text); outline:none; background:var(--bg);">
+            </div>
+            <div style="margin-bottom:13px;">
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.04em;">E-posta *</label>
+                <input type="email" id="sEmail" placeholder="ornek@mail.com" style="width:100%; border:1.5px solid var(--border); border-radius:8px; padding:10px 13px; font-size:14px; font-family:inherit; color:var(--text); outline:none; background:var(--bg);">
+            </div>
+            <div style="margin-bottom:13px;">
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.04em;">Mesajınız *</label>
+                <textarea id="sMessage" placeholder="Mesajınızı buraya yazın..." rows="4" style="width:100%; border:1.5px solid var(--border); border-radius:8px; padding:10px 13px; font-size:14px; font-family:inherit; color:var(--text); outline:none; background:var(--bg); resize:vertical;"></textarea>
+            </div>
+            <div id="supportFormError" style="display:none; color:#c0392b; font-size:12.5px; font-weight:700; margin-bottom:10px;"></div>
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+                <button onclick="closeSupportModal()" style="padding:9px 18px; border-radius:8px; border:1.5px solid var(--border); background:#fff; color:var(--text); font-size:13px; font-weight:700; cursor:pointer;">İptal</button>
+                <button onclick="sendSupportMessage()" style="padding:9px 18px; border-radius:8px; border:none; background:var(--orange); color:#fff; font-size:13px; font-weight:700; cursor:pointer;">Gönder</button>
+            </div>
+        </div>
+
+        <div id="supportSuccess" style="display:none; text-align:center; padding:14px 0 6px;">
+            <div style="font-size:38px; margin-bottom:10px;">✅</div>
+            <h3 style="font-size:15px; font-weight:800; margin-bottom:6px;">Mesajınız Alındı!</h3>
+            <p style="font-size:13px; color:var(--muted); line-height:1.5;">En kısa sürede size dönüş yapacağız.<br>Teşekkür ederiz.</p>
+            <div style="margin-top:18px;">
+                <button onclick="closeSupportModal()" style="padding:10px 28px; border-radius:8px; border:none; background:var(--orange); color:#fff; font-size:13px; font-weight:700; cursor:pointer;">Kapat</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { auth, db, ADMIN_EMAIL, onAuthStateChanged, signOut } from "./firebase-config.js?v=2";
+    import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const loggedOutNav = document.getElementById("loggedOutNav");
+    const loggedInNav  = document.getElementById("loggedInNav");
+    const navUserName  = document.getElementById("navUserName");
+    const panelLink    = document.getElementById("panelLink");
+
+    // DB & auth global olarak destek modalı için
+    window.__auth = auth;
+    window.__db = db;
+    window.__collection = collection;
+    window.__addDoc = addDoc;
+    window.__serverTimestamp = serverTimestamp;
+    window.__currentUser = null;
+
+    onAuthStateChanged(auth, (user) => {
+        window.__currentUser = user;
+        if (user) {
+            loggedInNav.style.display = "flex";
+            loggedOutNav.style.display = "none";
+            navUserName.textContent = user.displayName || user.email;
+            if (user.email === ADMIN_EMAIL) {
+                panelLink.textContent = "🛠 Admin Paneli";
+                panelLink.href = "admin.html";
+            } else {
+                panelLink.textContent = "Mesajlarım";
+                panelLink.href = "dashboard.html";
+            }
+        } else {
+            loggedOutNav.style.display = "flex";
+            loggedInNav.style.display = "none";
+        }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+        await signOut(auth);
+    });
+</script>
+
+<script>
+
+    // Splash Screen
+    const splash = document.getElementById('splash');
+    const splashBtn = document.getElementById('splashBtn');
+    splashBtn.addEventListener('click', () => {
+        splash.classList.add('hidden');
+        setTimeout(() => { splash.style.display = 'none'; }, 500);
+    });
+
+    let currentSupportType = 'iletisim';
+
+
+    function setSupportType(type) {
+        currentSupportType = type;
+        ['yardim','oneri','iletisim'].forEach(t => {
+            const btn = document.getElementById('typeBtn-' + t);
+            if (t === type) {
+                btn.style.background = 'var(--orange-light)';
+                btn.style.borderColor = 'var(--orange)';
+                btn.style.color = 'var(--orange)';
+            } else {
+                btn.style.background = 'var(--bg)';
+                btn.style.borderColor = 'var(--border)';
+                btn.style.color = 'var(--muted)';
+            }
+        });
+    }
+
+    function openSupportModal() {
+        const modal = document.getElementById('supportModal');
+        modal.style.display = 'flex';
+        document.getElementById('supportFormWrap').style.display = 'block';
+        document.getElementById('supportSuccess').style.display = 'none';
+        document.getElementById('supportFormError').style.display = 'none';
+        document.getElementById('sMessage').value = '';
+        setSupportType('iletisim');
+
+        const user = window.__currentUser;
+        const notice = document.getElementById('supportLoginNotice');
+        if (user) {
+            document.getElementById('sEmail').value = user.email || '';
+            document.getElementById('sName').value = user.displayName || '';
+            notice.style.display = 'none';
+        } else {
+            document.getElementById('sName').value = '';
+            document.getElementById('sEmail').value = '';
+            notice.style.display = 'block';
+        }
+    }
+
+    function closeSupportModal() {
+        document.getElementById('supportModal').style.display = 'none';
+    }
+
+    document.getElementById('supportModal').addEventListener('click', function(e) {
+        if (e.target === this) closeSupportModal();
+    });
+
+    async function sendSupportMessage() {
+        const nameEl    = document.getElementById('sName');
+        const emailEl   = document.getElementById('sEmail');
+        const msgEl     = document.getElementById('sMessage');
+        const errorBox  = document.getElementById('supportFormError');
+
+        const name  = nameEl.value.trim();
+        const email = emailEl.value.trim();
+        const msg   = msgEl.value.trim();
+
+        errorBox.style.display = 'none';
+        [nameEl, emailEl, msgEl].forEach(el => el.style.borderColor = '');
+
+        const missing = [];
+        if (!name)  missing.push(nameEl);
+        if (!email) missing.push(emailEl);
+        if (!msg)   missing.push(msgEl);
+        if (missing.length) {
+            missing.forEach(el => el.style.borderColor = '#c0392b');
+            errorBox.textContent = 'Lütfen tüm alanları doldurun.';
+            errorBox.style.display = 'block';
+            missing[0].focus();
+            return;
+        }
+
+        const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRe.test(email)) {
+            emailEl.style.borderColor = '#c0392b';
+            errorBox.textContent = 'Geçerli bir e-posta adresi girin.';
+            errorBox.style.display = 'block';
+            emailEl.focus();
+            return;
+        }
+
+        const user = window.__currentUser;
+        if (!user) {
+            errorBox.textContent = 'Mesaj göndermek için önce giriş yapmalısınız.';
+            errorBox.style.display = 'block';
+            setTimeout(() => { window.location.href = 'login.html'; }, 1600);
+            return;
+        }
+
+        const sendBtn = document.querySelector('#supportFormWrap button[onclick="sendSupportMessage()"]');
+        sendBtn.textContent = 'Gönderiliyor…';
+        sendBtn.disabled = true;
+
+        const typeLabels = { yardim: 'Yardım Talebi', oneri: 'Öneri', iletisim: 'İletişim' };
+
+        try {
+            await window.__addDoc(
+                window.__collection(window.__db, "tickets"),
+                {
+                    uid: user.uid,
+                    userEmail: email,
+                    subject: `[Ana Sayfa] ${typeLabels[currentSupportType]} - ${name}`,
+                    type: typeLabels[currentSupportType],
+                    message: msg,
+                    status: "Bekliyor",
+                    createdAt: window.__serverTimestamp()
+                }
+            );
+            document.getElementById('supportFormWrap').style.display = 'none';
+            document.getElementById('supportSuccess').style.display = 'block';
+        } catch (err) {
+            errorBox.textContent = 'Mesaj gönderilemedi: ' + (err.message || 'Hata');
+            errorBox.style.display = 'block';
+        } finally {
+            sendBtn.textContent = 'Gönder';
+            sendBtn.disabled = false;
+        }
+    }
+
+    // Global scope'a al ki onclick çalışsın
+    window.setSupportType = setSupportType;
+    window.openSupportModal = openSupportModal;
+    window.closeSupportModal = closeSupportModal;
+    window.sendSupportMessage = sendSupportMessage;
+</script>
+
+</body>
+</html>

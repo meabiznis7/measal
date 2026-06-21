@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="https://measal.com/favicon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="https://measal.com/measal-logo-512.png">
+    <link rel="apple-touch-icon" href="https://measal.com/measal-logo-512.png">
+    <link rel="shortcut icon" href="https://measal.com/favicon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="https://measal.com/measal-logo-512.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="style.css">
+    <title>Measal | Admin Paneli</title>
+</head>
+<body>
+
+    <header>
+        <div class="logo"><a href="index.html" style="text-decoration:none;display:flex;align-items:center;gap:10px;"><img src="logo-icon.svg" alt="measal" style="width:38px;height:38px;border-radius:9px;display:block;"><span style="font-size:18px;font-weight:900;letter-spacing:-0.5px;"><span style="color:#1a1a1a;">mea</span><span style="color:#E8620A;">sal</span></span></a><span style="font-size:13px;font-weight:600;color:#aaa;margin-left:4px;">· Admin</span></div>
+        <nav class="nav-links">
+            <a href="index.html">Ana Sayfa</a>
+            <span class="nav-user" id="userEmailLabel"></span>
+            <a href="#" id="logoutBtn">Çıkış Yap</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div style="display:flex; gap:8px; margin-bottom:22px;">
+            <button class="btn btn-orange" id="tabMessagesBtn">Gelen Mesajlar</button>
+            <button class="btn btn-ghost" id="tabUsersBtn">Kayıtlı Kullanıcılar</button>
+        </div>
+
+        <div id="messagesView">
+        <div class="page-title">Gelen Mesajlar</div>
+        <div class="page-sub">Kullanıcılardan gelen Yardım, Öneri ve İletişim mesajlarını buradan yönetebilir, yanıt yazabilirsiniz.</div>
+
+        <div class="stat-row" id="statRow"></div>
+
+        <div class="filter-bar">
+            <select id="statusFilter">
+                <option value="all">Tüm Durumlar</option>
+                <option value="Bekliyor">Bekliyor</option>
+                <option value="Yanıtlandı">Yanıtlandı</option>
+                <option value="Kapalı">Kapalı</option>
+            </select>
+            <select id="typeFilter">
+                <option value="all">Tüm Türler</option>
+                <option value="Yardım Talebi">Yardım Talebi</option>
+                <option value="Öneri">Öneri</option>
+                <option value="İletişim">İletişim</option>
+            </select>
+        </div>
+
+        <div id="listArea">
+            <div class="loading-state">Yükleniyor...</div>
+        </div>
+        </div>
+
+        <div id="usersView" style="display:none;">
+            <div class="page-title">Kayıtlı Kullanıcılar</div>
+            <div class="page-sub">Sisteme kayıt olan tüm kullanıcılar ve kayıt yöntemleri.</div>
+            <div class="stat-row" id="userStatRow"></div>
+            <div id="usersListArea">
+                <div class="loading-state">Yükleniyor...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mesaj Detay / Yazışma Modal -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal">
+            <h2 id="detailSubject">Mesaj</h2>
+            <div class="form-field">
+                <label>Gönderen</label>
+                <div id="detailSender" style="font-size:13px;"></div>
+            </div>
+            <div class="form-field">
+                <label>İlk Mesaj</label>
+                <div id="detailMessage" style="font-size:13.5px; line-height:1.6; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px 14px; white-space:pre-wrap;"></div>
+            </div>
+            <div class="form-field">
+                <label>Durum</label>
+                <select id="detailStatus">
+                    <option value="Bekliyor">Bekliyor</option>
+                    <option value="Yanıtlandı">Yanıtlandı</option>
+                    <option value="Kapalı">Kapalı</option>
+                </select>
+            </div>
+
+            <div id="threadArea" class="thread"></div>
+
+            <div class="reply-box">
+                <textarea id="replyText" placeholder="Kullanıcıya yanıt yazın..."></textarea>
+                <button class="btn btn-orange" id="sendReplyBtn">Gönder</button>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-ghost" id="closeDetailBtn">Kapat</button>
+                <button class="btn btn-orange" id="saveStatusBtn">Durumu Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import {
+            auth, db, ADMIN_EMAIL, onAuthStateChanged, signOut, deleteUserCompletely,
+            collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp
+        } from "./firebase-config.js?v=2";
+
+        const tabMessagesBtn = document.getElementById("tabMessagesBtn");
+        const tabUsersBtn = document.getElementById("tabUsersBtn");
+        const messagesView = document.getElementById("messagesView");
+        const usersView = document.getElementById("usersView");
+        const usersListArea = document.getElementById("usersListArea");
+        const userStatRow = document.getElementById("userStatRow");
+        let usersLoaded = false;
+
+        function fmtDateUsers(ts) {
+            if (!ts) return "—";
+            const d = ts.toDate ? ts.toDate() : new Date(ts);
+            return d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        }
+
+        function loadUsers() {
+            const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
+            onSnapshot(q, (snap) => {
+                const users = [];
+                snap.forEach(docSnap => users.push({ id: docSnap.id, ...docSnap.data() }));
+
+                const googleCount = users.filter(u => u.provider === "google").length;
+                const passwordCount = users.filter(u => u.provider !== "google").length;
+
+                userStatRow.innerHTML = `
+                    <div class="stat-card"><div class="stat-num">${users.length}</div><div class="stat-label">Toplam Kullanıcı</div></div>
+                    <div class="stat-card"><div class="stat-num">${googleCount}</div><div class="stat-label">Google ile Kayıt</div></div>
+                    <div class="stat-card"><div class="stat-num">${passwordCount}</div><div class="stat-label">E-posta ile Kayıt</div></div>
+                `;
+
+                if (users.length === 0) {
+                    usersListArea.innerHTML = `<div class="empty-state"><div class="emoji">👤</div><h2>Henüz kullanıcı yok</h2></div>`;
+                    return;
+                }
+
+                usersListArea.innerHTML = `<div class="ticket-list">${users.map(u => `
+                    <div class="ticket-row" style="cursor:default;">
+                        <div class="ticket-main">
+                            <div class="ticket-subject">${(u.fullName || "İsimsiz").replace(/</g, "&lt;")}</div>
+                            <div class="ticket-meta">
+                                <span>${(u.email || "").replace(/</g, "&lt;")}</span>
+                                <span>•</span>
+                                <span>${fmtDateUsers(u.createdAt)}</span>
+                            </div>
+                        </div>
+                        <div class="ticket-tags">
+                            <span class="badge ${u.provider === 'google' ? 'badge-open' : 'badge-medium'}">${u.provider === 'google' ? 'Google' : 'E-posta'}</span>
+                            <button class="btn btn-danger btn-sm delete-user-btn" data-id="${u.id}" data-name="${(u.fullName || u.email || 'bu kullanıcı').replace(/</g, "&lt;").replace(/"/g, "&quot;")}">Sil</button>
+                        </div>
+                    </div>
+                `).join("")}</div>`;
+
+                usersListArea.querySelectorAll(".delete-user-btn").forEach(btn => {
+                    btn.addEventListener("click", async () => {
+                        const id = btn.dataset.id;
+                        const name = btn.dataset.name || "bu kullanıcı";
+                        if (!confirm(`${name} adlı kullanıcının hesabını TAMAMEN silmek istediğinize emin misiniz?\n\nBu kullanıcı artık giriş yapamayacak, tekrar kayıt olmak zorunda kalacak. Bu işlem geri alınamaz.`)) return;
+                        btn.disabled = true;
+                        btn.textContent = "Siliniyor...";
+                        try {
+                            await deleteUserCompletely({ uid: id });
+                        } catch (err) {
+                            alert("Silinemedi: " + err.message);
+                            btn.disabled = false;
+                            btn.textContent = "Sil";
+                        }
+                    });
+                });
+            }, (err) => {
+                usersListArea.innerHTML = `<div class="empty-state"><div class="emoji">⚠️</div><h2>Kullanıcılar yüklenemedi</h2><p>${err.message}</p></div>`;
+            });
+        }
+
+        tabMessagesBtn.addEventListener("click", () => {
+            messagesView.style.display = "";
+            usersView.style.display = "none";
+            tabMessagesBtn.className = "btn btn-orange";
+            tabUsersBtn.className = "btn btn-ghost";
+        });
+
+        tabUsersBtn.addEventListener("click", () => {
+            messagesView.style.display = "none";
+            usersView.style.display = "";
+            tabMessagesBtn.className = "btn btn-ghost";
+            tabUsersBtn.className = "btn btn-orange";
+            if (!usersLoaded) {
+                usersLoaded = true;
+                loadUsers();
+            }
+        });
+
+        const userEmailLabel = document.getElementById("userEmailLabel");
+        const listArea = document.getElementById("listArea");
+        const statRow = document.getElementById("statRow");
+        const statusFilter = document.getElementById("statusFilter");
+        const typeFilter = document.getElementById("typeFilter");
+
+        const detailModal = document.getElementById("detailModal");
+        const detailSubject = document.getElementById("detailSubject");
+        const detailSender = document.getElementById("detailSender");
+        const detailMessage = document.getElementById("detailMessage");
+        const detailStatus = document.getElementById("detailStatus");
+        const threadArea = document.getElementById("threadArea");
+        const saveStatusBtn = document.getElementById("saveStatusBtn");
+        const closeDetailBtn = document.getElementById("closeDetailBtn");
+        const sendReplyBtn = document.getElementById("sendReplyBtn");
+
+        let allTickets = [];
+        let activeTicketId = null;
+        let unsubMessages = null;
+
+        function fmtDate(ts) {
+            if (!ts) return "—";
+            const d = ts.toDate ? ts.toDate() : new Date(ts);
+            return d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement("div");
+            div.textContent = str || "";
+            return div.innerHTML;
+        }
+
+        function statusBadgeClass(status) {
+            if (status === "Yanıtlandı") return "badge-open";
+            if (status === "Kapalı") return "badge-closed";
+            return "badge-pending";
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            if (user.email !== ADMIN_EMAIL) {
+                window.location.href = "index.html";
+                return;
+            }
+            userEmailLabel.textContent = user.email;
+            loadTickets();
+        });
+
+        function loadTickets() {
+            const q = query(collection(db, "tickets"), orderBy("createdAt", "desc"));
+            onSnapshot(q, (snap) => {
+                allTickets = [];
+                snap.forEach(docSnap => allTickets.push({ id: docSnap.id, ...docSnap.data() }));
+                renderStats(allTickets);
+                renderList();
+            }, (err) => {
+                listArea.innerHTML = `<div class="empty-state"><div class="emoji">⚠️</div><h2>Mesajlar yüklenemedi</h2><p>${escapeHtml(err.message)}</p></div>`;
+            });
+        }
+
+        function renderStats(tickets) {
+            const waiting = tickets.filter(t => t.status === "Bekliyor").length;
+            const answered = tickets.filter(t => t.status === "Yanıtlandı").length;
+            const closed = tickets.filter(t => t.status === "Kapalı").length;
+
+            statRow.innerHTML = `
+                <div class="stat-card"><div class="stat-num">${tickets.length}</div><div class="stat-label">Toplam Mesaj</div></div>
+                <div class="stat-card"><div class="stat-num">${waiting}</div><div class="stat-label">Bekliyor</div></div>
+                <div class="stat-card"><div class="stat-num">${answered}</div><div class="stat-label">Yanıtlandı</div></div>
+                <div class="stat-card"><div class="stat-num">${closed}</div><div class="stat-label">Kapalı</div></div>
+            `;
+
+            document.title = waiting > 0
+                ? `(${waiting}) Admin Paneli — MEA`
+                : `Admin Paneli — MEA Deneme Kitapçığı Oluşturucu`;
+        }
+
+        function renderList() {
+            let tickets = allTickets;
+            const sf = statusFilter.value;
+            const tf = typeFilter.value;
+            if (sf !== "all") tickets = tickets.filter(t => t.status === sf);
+            if (tf !== "all") tickets = tickets.filter(t => t.type === tf);
+
+            if (tickets.length === 0) {
+                listArea.innerHTML = `
+                    <div class="empty-state">
+                        <div class="emoji">📭</div>
+                        <h2>Gösterilecek mesaj yok</h2>
+                        <p>Seçtiğiniz filtrelere uygun mesaj bulunamadı.</p>
+                    </div>`;
+                return;
+            }
+
+            listArea.innerHTML = `<div class="ticket-list">${tickets.map(t => {
+                const isNew = (t.status || "Bekliyor") === "Bekliyor";
+                const hasUnread = t.unreadByAdmin === true;
+                return `
+                <div class="ticket-row${isNew ? ' ticket-row-new' : ''}${hasUnread ? ' ticket-row-unread' : ''}" data-id="${t.id}">
+                    <div class="ticket-main">
+                        <div class="ticket-subject">${(isNew || hasUnread) ? '<span class="new-dot"></span>' : ''}${escapeHtml(t.subject || "Konu yok")}</div>
+                        <div class="ticket-meta">
+                            <span>${escapeHtml(t.userEmail || "")}</span>
+                            <span>•</span>
+                            <span>${fmtDate(t.createdAt)}</span>
+                        </div>
+                    </div>
+                    <div class="ticket-tags">
+                        <span class="badge badge-medium">${escapeHtml(t.type || '')}</span>
+                        ${hasUnread ? '<span class="badge badge-unread">💬 Yeni Mesaj</span>' : `<span class="badge ${statusBadgeClass(t.status)}">${isNew ? '🔴 Yeni' : escapeHtml(t.status || 'Bekliyor')}</span>`}
+                    </div>
+                </div>
+            `;
+            }).join("")}</div>`;
+
+            listArea.querySelectorAll(".ticket-row").forEach(row => {
+                row.addEventListener("click", () => openDetail(row.dataset.id));
+            });
+        }
+
+        function openDetail(id) {
+            const t = allTickets.find(x => x.id === id);
+            if (!t) return;
+            activeTicketId = id;
+            detailSubject.textContent = t.subject || "Mesaj";
+            detailSender.textContent = `${t.userEmail || "—"}`;
+            detailMessage.textContent = t.message || "";
+            detailStatus.value = t.status || "Bekliyor";
+            if (t.unreadByAdmin) {
+                updateDoc(doc(db, "tickets", id), { unreadByAdmin: false });
+                t.unreadByAdmin = false;
+            }
+            listenMessages(id);
+            detailModal.classList.add("open");
+        }
+
+        function listenMessages(ticketId) {
+            if (unsubMessages) unsubMessages();
+            const q = query(collection(db, "tickets", ticketId, "messages"), orderBy("createdAt", "asc"));
+            unsubMessages = onSnapshot(q, (snap) => {
+                const msgs = [];
+                snap.forEach(docSnap => msgs.push(docSnap.data()));
+
+                if (msgs.length === 0) {
+                    threadArea.innerHTML = `<p style="font-size:12.5px; color:var(--muted); margin:10px 0;">Henüz yazışma yok.</p>`;
+                    return;
+                }
+
+                threadArea.innerHTML = msgs.map(m => `
+                    <div class="msg ${m.isAdmin ? 'admin' : 'user'}">
+                        <div class="msg-meta">${escapeHtml(m.isAdmin ? 'Siz (Destek Ekibi)' : (m.senderName || 'Kullanıcı'))} · ${fmtDate(m.createdAt)}</div>
+                        ${escapeHtml(m.text)}
+                    </div>
+                `).join("");
+            });
+        }
+
+        sendReplyBtn.addEventListener("click", async () => {
+            const textEl = document.getElementById("replyText");
+            const text = textEl.value.trim();
+            if (!text || !activeTicketId) return;
+
+            sendReplyBtn.disabled = true;
+            sendReplyBtn.textContent = "Gönderiliyor...";
+
+            try {
+                await addDoc(collection(db, "tickets", activeTicketId, "messages"), {
+                    senderId: auth.currentUser.uid,
+                    senderEmail: auth.currentUser.email,
+                    senderName: "Destek Ekibi",
+                    isAdmin: true,
+                    text,
+                    createdAt: serverTimestamp()
+                });
+
+                await updateDoc(doc(db, "tickets", activeTicketId), {
+                    status: "Yanıtlandı",
+                    unreadByUser: true,
+                    unreadByAdmin: false
+                });
+                const t = allTickets.find(x => x.id === activeTicketId);
+                if (t) { t.status = "Yanıtlandı"; t.unreadByUser = true; }
+                detailStatus.value = "Yanıtlandı";
+
+                textEl.value = "";
+            } catch (err) {
+                alert("Yanıt gönderilemedi: " + err.message);
+            } finally {
+                sendReplyBtn.disabled = false;
+                sendReplyBtn.textContent = "Gönder";
+            }
+        });
+
+        closeDetailBtn.addEventListener("click", () => {
+            detailModal.classList.remove("open");
+            if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+            activeTicketId = null;
+        });
+        detailModal.addEventListener("click", (e) => { if (e.target === detailModal) closeDetailBtn.click(); });
+
+        saveStatusBtn.addEventListener("click", async () => {
+            if (!activeTicketId) return;
+            saveStatusBtn.disabled = true;
+            saveStatusBtn.textContent = "Kaydediliyor...";
+            try {
+                await updateDoc(doc(db, "tickets", activeTicketId), { status: detailStatus.value });
+                const t = allTickets.find(x => x.id === activeTicketId);
+                if (t) t.status = detailStatus.value;
+            } catch (err) {
+                alert("Güncellenemedi: " + err.message);
+            } finally {
+                saveStatusBtn.disabled = false;
+                saveStatusBtn.textContent = "Durumu Kaydet";
+            }
+        });
+
+        statusFilter.addEventListener("change", renderList);
+        typeFilter.addEventListener("change", renderList);
+
+        document.getElementById("logoutBtn").addEventListener("click", async (e) => {
+            e.preventDefault();
+            await signOut(auth);
+            window.location.href = "login.html";
+        });
+    </script>
+</body>
+</html>

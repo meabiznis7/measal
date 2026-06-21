@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="https://measal.com/favicon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="https://measal.com/measal-logo-512.png">
+    <link rel="apple-touch-icon" href="https://measal.com/measal-logo-512.png">
+    <link rel="shortcut icon" href="https://measal.com/favicon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="https://measal.com/measal-logo-512.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Measal hesabınıza giriş yapın.">
+    <link rel="canonical" href="https://measal.com/login.html">
+    <link rel="stylesheet" href="style.css">
+    <title>Measal | Giriş Yap</title>
+</head>
+<body>
+
+    <header>
+        <div class="logo"><a href="index.html" style="text-decoration:none;display:flex;align-items:center;gap:10px;"><img src="logo-icon.svg" alt="measal" style="width:38px;height:38px;border-radius:9px;display:block;"><span style="font-size:18px;font-weight:900;letter-spacing:-0.5px;"><span style="color:#1a1a1a;">mea</span><span style="color:#E8620A;">sal</span></span></a></div>
+    </header>
+
+    <div class="container-narrow">
+        <div class="card">
+            <div class="auth-box">
+                <img src="logo-icon.svg" alt="measal" style="width:56px;height:56px;border-radius:14px;display:block;margin:0 auto 16px;box-shadow:0 8px 20px rgba(232,98,10,0.3);">
+                <h1>Giriş Yap</h1>
+                <p>Hesabınıza giriş yapın.</p>
+            </div>
+
+            <div id="errorBox" class="form-error"></div>
+
+            <button type="button" id="googleBtn" class="btn btn-ghost btn-block" style="margin-bottom:18px; display:flex; align-items:center; justify-content:center; gap:10px;">
+                <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.12-.84 2.07-1.79 2.71v2.26h2.89c1.7-1.56 2.7-3.87 2.7-6.61z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.81 5.96-2.18l-2.89-2.26c-.8.54-1.84.86-3.07.86-2.36 0-4.36-1.59-5.08-3.74H.94v2.33C2.42 16.07 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.92 10.68A5.41 5.41 0 0 1 3.64 9c0-.58.1-1.15.28-1.68V4.99H.94A8.96 8.96 0 0 0 0 9c0 1.45.35 2.83.94 4.01l2.98-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.42 1.93.94 4.99l2.98 2.33C4.64 5.17 6.64 3.58 9 3.58z"/></svg>
+                Google ile Giriş Yap
+            </button>
+
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:18px;">
+                <div style="flex:1; height:1px; background:var(--border);"></div>
+                <span style="font-size:12px; color:var(--muted); font-weight:600;">veya e-posta ile</span>
+                <div style="flex:1; height:1px; background:var(--border);"></div>
+            </div>
+
+            <form id="loginForm">
+                <div class="form-field">
+                    <label>E-posta</label>
+                    <input type="email" id="email" placeholder="ornek@eposta.com" required>
+                </div>
+                <div class="form-field">
+                    <label>Şifre</label>
+                    <input type="password" id="password" placeholder="Şifreniz" required>
+                    <p style="text-align:right; margin-top:8px;"><a href="forgot-password.html" style="font-size:12.5px; color:var(--orange); font-weight:700;">Şifremi unuttum</a></p>
+                </div>
+                <button type="submit" id="submitBtn" class="btn btn-orange btn-block">Giriş Yap</button>
+            </form>
+
+            <p class="form-footnote">Hesabınız yok mu? <a href="register.html">Kayıt olun</a></p>
+            <p class="form-footnote"><a href="index.html">← Ana sayfaya dön</a></p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, db, ADMIN_EMAIL, signInWithEmailAndPassword, signInWithPopup, signOut, googleProvider, sendEmailVerification, doc, setDoc, getDoc, serverTimestamp } from "./firebase-config.js?v=2";
+
+        const form = document.getElementById("loginForm");
+        const errorBox = document.getElementById("errorBox");
+        const submitBtn = document.getElementById("submitBtn");
+        const googleBtn = document.getElementById("googleBtn");
+
+        // Dashboard'dan yönlendirildiyse uyarı göster
+        if (new URLSearchParams(window.location.search).get("verify") === "1") {
+            errorBox.textContent = "E-posta adresiniz henüz doğrulanmadı. Mailinize gelen bağlantıya tıklayın, ardından tekrar giriş yapın.";
+            errorBox.classList.add("show");
+        }
+
+        function mapAuthError(code) {
+            switch (code) {
+                case "auth/invalid-credential":
+                case "auth/wrong-password":
+                case "auth/user-not-found":
+                    return "E-posta veya şifre hatalı.";
+                case "auth/invalid-email": return "Geçerli bir e-posta adresi girin.";
+                case "auth/too-many-requests": return "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.";
+                case "auth/popup-closed-by-user": return "Google penceresi kapatıldı. Lütfen tekrar deneyin.";
+                case "auth/email-not-verified": return "E-posta adresiniz henüz doğrulanmadı. Lütfen gelen kutunuzu kontrol edin.";
+                default: return "Giriş sırasında bir hata oluştu.";
+            }
+        }
+
+        function showError(msg) {
+            errorBox.textContent = msg;
+            errorBox.classList.add("show");
+        }
+
+        googleBtn.addEventListener("click", async () => {
+            errorBox.classList.remove("show");
+            googleBtn.disabled = true;
+            try {
+                const cred = await signInWithPopup(auth, googleProvider);
+                const userRef = doc(db, "users", cred.user.uid);
+                const existing = await getDoc(userRef);
+                if (!existing.exists()) {
+                    await setDoc(userRef, {
+                        fullName: cred.user.displayName || "",
+                        email: cred.user.email,
+                        provider: "google",
+                        createdAt: serverTimestamp()
+                    });
+                }
+                if (cred.user.email === ADMIN_EMAIL) {
+                    window.location.href = "admin.html";
+                } else {
+                    window.location.href = "index.html";
+                }
+            } catch (err) {
+                console.error("GOOGLE SIGNIN HATASI:", err.code, err.message, err);
+                showError(mapAuthError(err.code) + " (Kod: " + err.code + ")");
+                googleBtn.disabled = false;
+            }
+        });
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            errorBox.classList.remove("show");
+
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Giriş yapılıyor...";
+
+            try {
+                const cred = await signInWithEmailAndPassword(auth, email, password);
+
+                // E-posta doğrulanmamışsa giriş engelle
+                if (!cred.user.emailVerified) {
+                    await signOut(auth);
+                    showError("E-posta adresiniz henüz doğrulanmadı. Kayıt olurken gönderilen bağlantıya tıklayın, ardından tekrar giriş yapın.");
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Giriş Yap";
+                    return;
+                }
+
+                if (cred.user.email === ADMIN_EMAIL) {
+                    window.location.href = "admin.html";
+                } else {
+                    window.location.href = "dashboard.html";
+                }
+            } catch (err) {
+                showError(mapAuthError(err.code));
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Giriş Yap";
+            }
+        });
+    </script>
+</body>
+</html>

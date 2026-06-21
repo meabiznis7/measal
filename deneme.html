@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="measal-logo-512.png">
+    <link rel="apple-touch-icon" href="measal-logo-512.png">
+    <link rel="shortcut icon" href="favicon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="measal-logo-512.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Measal | Deneme Oluşturucu</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="module">
+  import {
+    auth, db, ADMIN_EMAIL, onAuthStateChanged, signOut
+  } from "./firebase-config.js";
+  import {
+    collection, addDoc, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // Diğer (module olmayan) scriptlerin erişebilmesi için window üzerine asıyoruz
+  window.__auth = auth;
+  window.__db = db;
+  window.__ADMIN_EMAIL = ADMIN_EMAIL;
+  window.__ticketsCollection = collection;
+  window.__addDoc = addDoc;
+  window.__serverTimestamp = serverTimestamp;
+  window.__signOut = signOut;
+
+  let currentUser = null;
+
+  onAuthStateChanged(auth, (user) => {
+    currentUser = user;
+    window.__currentUser = user;
+    renderAuthArea(user);
+  });
+
+  function renderAuthArea(user) {
+    const area = document.getElementById('authArea');
+    if (!area) return;
+    if (!user) {
+      area.innerHTML = `
+        <a href="login.html" class="btn btn-ghost" style="text-decoration:none;">Giriş Yap</a>
+        <a href="register.html" class="btn btn-orange" style="text-decoration:none;">Kayıt Ol</a>`;
+      return;
+    }
+    const panelUrl = user.email === ADMIN_EMAIL ? 'admin.html' : 'dashboard.html';
+    const panelLabel = user.email === ADMIN_EMAIL ? '🛠️ Admin Paneli' : '🎫 Panelim';
+    area.innerHTML = `
+      <span class="auth-pill"><span class="dot"></span>${user.email}</span>
+      <a href="${panelUrl}" class="btn btn-ghost" style="text-decoration:none;">${panelLabel}</a>
+      <button class="btn btn-ghost" id="headerSignOutBtn">Çıkış</button>`;
+    document.getElementById('headerSignOutBtn').addEventListener('click', async () => {
+      await signOut(auth);
+      window.location.reload();
+    });
+  }
+</script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --orange: #E8620A;
+  --orange-light: #FFF0E8;
+  --orange-border: #F0874A;
+  --bg: #f0eeea;
+  --surface: #ffffff;
+  --border: #dedad3;
+  --text: #1a1a1a;
+  --muted: #888;
+}
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+
+header {
+  background: var(--surface); border-bottom: 2px solid var(--orange);
+  padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(232,98,10,0.1);
+}
+.logo { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; color: var(--orange); }
+.logo-badge { background: var(--orange); color: white; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 4px; }
+.header-controls { display: flex; align-items: center; gap: 6px; }
+.ctrl-group { display: flex; align-items: center; gap: 5px; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 5px 10px; }
+.ctrl-group label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.ctrl-group select { border: none; background: transparent; font-size: 13px; font-weight: 700; color: var(--text); outline: none; cursor: pointer; width: 50px; }
+.ctrl-group input[type=number] { border: none; background: transparent; font-size: 13px; font-weight: 700; color: var(--text); outline: none; width: 42px; }
+.btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; border-radius: 7px; border: none; cursor: pointer; font-size: 13px; font-weight: 700; transition: all 0.15s; white-space: nowrap; }
+.btn-orange { background: var(--orange); color: white; }
+.btn-orange:hover { background: #c4530a; }
+.btn-ghost { background: white; color: var(--text); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--bg); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.workspace { display: grid; grid-template-columns: 265px 1fr; min-height: calc(100vh - 54px); }
+
+.sidebar { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+.sidebar-head { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.sidebar-head span { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.q-badge { background: var(--orange); color: white; font-size: 11px; font-weight: 700; border-radius: 20px; padding: 2px 9px; }
+.drop-zone { margin: 12px; border: 2px dashed var(--orange-border); border-radius: 9px; padding: 22px 12px; text-align: center; cursor: pointer; transition: all 0.2s; background: var(--orange-light); }
+.drop-zone:hover, .drop-zone.dragover { background: #ffe0cc; border-color: var(--orange); }
+.drop-zone p { font-size: 13px; color: var(--orange); font-weight: 600; }
+.drop-zone small { font-size: 11px; color: var(--muted); display: block; margin-top: 4px; }
+#fileInput { display: none; }
+.thumb-list { flex: 1; overflow-y: auto; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+.thumb-item { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 6px; cursor: grab; transition: box-shadow 0.15s; }
+.thumb-item:hover { box-shadow: 0 2px 8px rgba(232,98,10,0.15); border-color: var(--orange-border); }
+.thumb-item.dragging { opacity: 0.35; }
+.thumb-num { width: 20px; height: 20px; border-radius: 50%; background: var(--orange); color: white; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.thumb-img { width: 42px; height: 38px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); flex-shrink: 0; }
+.thumb-info { flex: 1; min-width: 0; }
+.thumb-name { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb-sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
+.thumb-del { background: none; border: none; color: var(--muted); cursor: pointer; padding: 3px; border-radius: 4px; display: flex; flex-shrink: 0; }
+.thumb-del:hover { background: #ffe0cc; color: var(--orange); }
+.sidebar-footer { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; gap: 7px; }
+.sidebar-footer .btn { flex: 1; justify-content: center; font-size: 12px; padding: 6px 8px; }
+
+.preview-area { padding: 22px; overflow-y: auto; background: #b8b4ae; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.preview-info { background: white; border: 1px solid var(--border); border-radius: 7px; padding: 7px 14px; font-size: 12px; color: var(--muted); align-self: flex-start; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 6px rgba(0,0,0,0.12); display: flex; gap: 10px; align-items: center; }
+.preview-info strong { color: var(--orange); }
+
+/* A4 sayfa — gerçek A4 oranı 1:√2, burada 620x877 */
+.a4-page { background: white; width: 620px; min-height: 877px; box-shadow: 0 4px 24px rgba(0,0,0,0.28); display: flex; flex-direction: column; padding: 18px 22px 18px; position: relative; font-family: 'Times New Roman', Times, serif; }
+
+/* Başlık kutusu */
+.mea-header-box { background: var(--orange); border-radius: 6px; padding: 7px 18px; text-align: center; margin-bottom: 0; }
+.mea-title { color: white; font-size: 13px; font-weight: 900; letter-spacing: 0.08em; font-family: Arial, sans-serif; display: block; }
+
+/* Açıklama kutusu */
+.mea-aciklama-box { border: 2px solid var(--orange); border-radius: 6px; padding: 10px 14px; margin-top: 8px; margin-bottom: 10px; min-height: 36px; }
+.mea-aciklama-text { font-size: 11px; font-weight: 700; color: #222; font-family: Arial, sans-serif; }
+
+/* Diğer sayfalar küçük başlık */
+.mea-header-box-small { border: 2px solid var(--orange); border-radius: 6px; padding: 5px 12px; margin-bottom: 10px; }
+.mea-title-small { color: var(--orange); font-size: 11px; font-weight: 900; letter-spacing: 0.06em; font-family: Arial, sans-serif; }
+
+/* 2-sütun wrapper — ortada çizgi için position:relative */
+.q-columns-wrap { flex: 1; display: flex; position: relative; }
+/* Ortadaki dikey çizgi */
+.q-columns-wrap.has-divider::after {
+  content: ''; position: absolute;
+  left: 50%; top: 0; bottom: 0;
+  width: 1.2px; background: #ec7e00;
+  transform: translateX(-50%);
+}
+.q-col { flex: 1; display: flex; flex-direction: column; }
+.q-col.left { padding-right: 10px; }
+.q-col.right { padding-left: 10px; }
+.q-col.single { padding: 0; }
+
+.q-block { display: flex; flex-direction: column; overflow: hidden; }
+.q-block-label { font-size: 12px; font-weight: 900; color: #111; margin-bottom: 3px; font-family: Arial, sans-serif; flex-shrink: 0; }
+.q-block-img { width: 100%; object-fit: contain; object-position: top left; display: block; flex: 1; min-height: 0; }
+
+/* Footer */
+.page-footer { margin-top: 10px; border-top: 1.5px solid var(--orange); display: flex; justify-content: center; align-items: center; padding-top: 7px; }
+.page-footer-num { background: var(--orange); color: white; width: 24px; height: 24px; border-radius: 50%; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; font-family: Arial, sans-serif; }
+
+.empty-state { text-align: center; padding: 80px 24px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.empty-state div { font-size: 48px; opacity: 0.3; }
+.empty-state h2 { font-size: 16px; font-weight: 700; color: #666; }
+.empty-state p { font-size: 13px; line-height: 1.6; }
+
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: white; border-radius: 13px; padding: 26px; width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.modal h2 { font-size: 15px; font-weight: 800; color: var(--orange); margin-bottom: 18px; }
+.form-field { margin-bottom: 12px; }
+.form-field label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+.form-field input { width: 100%; border: 1.5px solid var(--border); border-radius: 7px; padding: 8px 11px; font-size: 14px; font-family: inherit; color: var(--text); outline: none; background: var(--bg); }
+.form-field input:focus { border-color: var(--orange); background: white; }
+.modal-actions { display: flex; gap: 8px; margin-top: 18px; justify-content: flex-end; }
+
+#progressWrap { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 300; align-items: center; justify-content: center; }
+#progressWrap.show { display: flex; }
+.progress-box { background: white; border-radius: 13px; padding: 30px 34px; text-align: center; width: 300px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.progress-box h3 { font-size: 14px; font-weight: 800; color: var(--orange); margin-bottom: 5px; }
+.progress-box p { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+.progress-track { background: var(--bg); border-radius: 99px; height: 7px; overflow: hidden; }
+.progress-fill { background: var(--orange); height: 100%; border-radius: 99px; transition: width 0.2s; width: 0%; }
+.progress-pct { font-size: 11px; color: var(--muted); margin-top: 7px; }
+
+
+
+/* Header İletişim butonu */
+.header-help-btn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px;
+  border-radius: 7px; border: 1px solid var(--border); background: white;
+  color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s;
+}
+.header-help-btn:hover { background: var(--orange-light); border-color: var(--orange-border); color: var(--orange); }
+
+/* Auth alanı (sağ üst) */
+.auth-area { display: flex; align-items: center; gap: 6px; padding-left: 6px; border-left: 1px solid var(--border); }
+.auth-pill {
+  display: inline-flex; align-items: center; gap: 5px; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px;
+  font-size: 11.5px; font-weight: 700; color: var(--text); white-space: nowrap;
+}
+.auth-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: #2ecc71; flex-shrink: 0; }
+
+/* Destek Modal */
+.support-modal { width: 420px; }
+.support-modal h2 { display: flex; align-items: center; gap: 8px; }
+.support-type-row { display: flex; gap: 6px; margin-bottom: 16px; }
+.support-type-btn {
+  flex: 1; padding: 8px 6px; border-radius: 8px; border: 1.5px solid var(--border);
+  background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all 0.15s;
+}
+.support-type-btn.active { background: var(--orange-light); border-color: var(--orange); color: var(--orange); }
+.form-field textarea {
+  width: 100%; border: 1.5px solid var(--border); border-radius: 7px; padding: 9px 11px;
+  font-size: 13px; font-family: inherit; color: var(--text); outline: none; background: var(--bg);
+  resize: vertical; min-height: 80px;
+}
+.form-field textarea:focus { border-color: var(--orange); background: white; }
+.support-success {
+  text-align: center; padding: 10px 0 4px; display: none;
+}
+.support-success.show { display: block; }
+.support-success-icon { font-size: 36px; margin-bottom: 8px; }
+.support-success h3 { font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+.support-success p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+
+
+</div>
+
+<header>
+  <div class="logo">
+    <a href="index.html" style="text-decoration:none;display:flex;align-items:center;gap:10px;"><img src="logo-icon.svg" alt="measal" style="width:38px;height:38px;border-radius:9px;display:block;"><span style="font-size:18px;font-weight:900;letter-spacing:-0.5px;"><span style="color:#1a1a1a;">mea</span><span style="color:#E8620A;">sal</span></span></a>
+  </div>
+  <div class="header-controls">
+    <div class="ctrl-group">
+      <label>Sayfa başına</label>
+      <select id="qPerPage">
+        <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+        <option value="4">4</option><option value="5" selected>5</option><option value="6">6</option>
+        <option value="8">8</option><option value="10">10</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label>Sütun</label>
+      <select id="colCount">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label>Yatay boşluk</label>
+      <input type="number" id="gapH" value="8" min="0" max="40" title="Sütunlar arası yatay boşluk (px)">
+    </div>
+    <div class="ctrl-group">
+      <label>Dikey boşluk</label>
+      <input type="number" id="gapV" value="8" min="0" max="60" title="Sorular arası dikey boşluk (px)">
+    </div>
+    <div class="ctrl-group">
+      <label>Orta çizgi</label>
+      <select id="showDivider">
+        <option value="1" selected>Var</option>
+        <option value="0">Yok</option>
+      </select>
+    </div>
+    <button class="btn btn-ghost" onclick="openMeta()">⚙️ Başlık</button>
+    <button class="btn btn-orange" id="pdfBtn" onclick="generatePDF()" disabled>📥 PDF İndir</button>
+    <button class="header-help-btn" onclick="openSupport('iletisim')">✉️ İletişim</button>
+    <a href="index.html" class="btn btn-ghost" style="text-decoration:none;font-size:12px;">← Ana Sayfa</a><div id="authArea" class="auth-area"></div>
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="sidebar">
+    <div class="sidebar-head">
+      <span>Soru Görselleri</span>
+      <span class="q-badge" id="qCountBadge">0</span>
+    </div>
+    <label class="drop-zone" id="dropZone" for="fileInput">
+      <p>📂 Görsel sürükle veya tıkla</p>
+      <small>PNG · JPG · Çoklu seçim desteklenir</small>
+    </label>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+    <div class="thumb-list" id="thumbList"></div>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost" onclick="clearAll()">🗑 Temizle</button>
+      <button class="btn btn-ghost" style="color:var(--orange);border-color:var(--orange-border)" onclick="document.getElementById('fileInput').click()">＋ Ekle</button>
+    </div>
+  </div>
+
+  <div class="preview-area" id="previewArea">
+    <div class="empty-state" id="emptyState">
+      <div>🖼️</div>
+      <h2>Henüz görsel yok</h2>
+      <p>Sol taraftan soru görsellerini yükle.<br>MEA formatında otomatik düzenlenir.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="metaModal">
+  <div class="modal">
+    <h2>📋 Kitapçık Başlık Bilgileri</h2>
+    <div class="form-field"><label>Deneme Adı</label><input type="text" id="mAd" value="MEA SIFIR HATA KİTAPÇIĞI"></div>
+    <div class="form-field"><label>Deneme Açıklaması</label><input type="text" id="mAciklama" value="BURAYA DENEME İLE İLGİLİ AÇIKLAMA"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeMeta()">İptal</button>
+      <button class="btn btn-orange" onclick="closeMeta();renderPreview()">Uygula</button>
+    </div>
+  </div>
+</div>
+
+<!-- Yardım / Öneri / İletişim Modal -->
+<div class="modal-overlay" id="supportModal">
+  <div class="modal support-modal">
+    <div id="supportFormWrap">
+      <h2 id="supportModalTitle">✉️ Bizimle İletişime Geçin</h2>
+      <div id="supportLoginNotice" style="display:none;background:var(--orange-light);border:1px solid var(--orange-border);border-radius:8px;padding:8px 11px;font-size:11.5px;color:#9c4a08;font-weight:600;margin-bottom:14px;">
+        Mesajınızı gönderip panelinizden takip edebilmeniz için göndermeden önce giriş yapmanız istenecek.
+      </div>
+      <div class="support-type-row">
+        <button class="support-type-btn" id="typeBtn-yardim" onclick="setSupportType('yardim')">❓ Yardım</button>
+        <button class="support-type-btn" id="typeBtn-oneri" onclick="setSupportType('oneri')">💡 Öneri</button>
+        <button class="support-type-btn" id="typeBtn-iletisim" onclick="setSupportType('iletisim')">✉️ İletişim</button>
+      </div>
+      <div class="form-field"><label>Adınız *</label><input type="text" id="sName" placeholder="Adınız Soyadınız" required></div>
+      <div class="form-field"><label>E-posta *</label><input type="email" id="sEmail" placeholder="ornek@mail.com" required></div>
+      <div class="form-field"><label>Mesajınız *</label><textarea id="sMessage" placeholder="Mesajınızı buraya yazın..." required></textarea></div>
+      <div id="supportFormError" style="display:none;color:#c0392b;font-size:12px;font-weight:700;margin:-4px 0 10px;"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeSupport()">İptal</button>
+        <button class="btn btn-orange" onclick="sendSupportMessage()">Gönder</button>
+      </div>
+    </div>
+    <div class="support-success" id="supportSuccess">
+      <div class="support-success-icon">✅</div>
+      <h3>Mesajınız Alındı!</h3>
+      <p>En kısa sürede size dönüş yapacağız.<br>Teşekkür ederiz.</p>
+      <div class="modal-actions" style="justify-content:center;margin-top:16px;">
+        <button class="btn btn-orange" onclick="closeSupport()">Kapat</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Progress -->
+<div id="progressWrap">
+  <div class="progress-box">
+    <h3>PDF Oluşturuluyor…</h3>
+    <p id="progressMsg">Görseller işleniyor…</p>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-pct" id="progressPct">0%</div>
+  </div>
+</div>
+
+<script>
+let images = [];
+let dragSrcIdx = null;
+
+document.getElementById('fileInput').addEventListener('change', e => { handleFiles([...e.target.files]); e.target.value = ''; });
+
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('dragover');
+  handleFiles([...e.dataTransfer.files].filter(f => f.type.startsWith('image/')));
+});
+
+function handleFiles(files) {
+  let done = 0;
+  if (!files.length) return;
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const src = ev.target.result;
+      const img = new Image();
+      img.onload = () => {
+        images.push({ id: Date.now() + Math.random(), name: file.name, src, w: img.naturalWidth, h: img.naturalHeight });
+        if (++done === files.length) renderAll();
+      };
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function deleteImg(i) { images.splice(i, 1); renderAll(); }
+function clearAll() { if (images.length && !confirm('Tüm görseller silinsin mi?')) return; images = []; renderAll(); }
+
+function renderAll() {
+  renderThumbs(); renderPreview();
+  document.getElementById('pdfBtn').disabled = images.length === 0;
+  document.getElementById('qCountBadge').textContent = images.length;
+}
+
+function renderThumbs() {
+  const list = document.getElementById('thumbList');
+  list.innerHTML = '';
+  images.forEach((img, i) => {
+    const div = document.createElement('div');
+    div.className = 'thumb-item'; div.draggable = true;
+    div.innerHTML = `<div class="thumb-num">${i+1}</div><img class="thumb-img" src="${img.src}" alt=""><div class="thumb-info"><div class="thumb-name">${img.name}</div><div class="thumb-sub">Soru ${i+1}</div></div><button class="thumb-del" onclick="deleteImg(${i})">✕</button>`;
+    div.addEventListener('dragstart', () => { dragSrcIdx = i; div.classList.add('dragging'); });
+    div.addEventListener('dragend', () => { div.classList.remove('dragging'); dragSrcIdx = null; });
+    div.addEventListener('dragover', e => e.preventDefault());
+    div.addEventListener('drop', e => { e.preventDefault(); if (dragSrcIdx === null || dragSrcIdx === i) return; const m = images.splice(dragSrcIdx, 1)[0]; images.splice(i, 0, m); renderAll(); });
+    list.appendChild(div);
+  });
+}
+
+function getS() {
+  return {
+    qPerPage: parseInt(document.getElementById('qPerPage').value) || 5,
+    cols: parseInt(document.getElementById('colCount').value) || 2,
+    gapH: parseInt(document.getElementById('gapH').value) || 8,
+    gapV: parseInt(document.getElementById('gapV').value) || 8,
+    divider: document.getElementById('showDivider').value === '1',
+    ad: document.getElementById('mAd').value || 'MEA SIFIR HATA KİTAPÇIĞI',
+    aciklama: document.getElementById('mAciklama').value || 'BURAYA DENEME İLE İLGİLİ AÇIKLAMA',
+  };
+}
+
+function renderPreview() {
+  const area = document.getElementById('previewArea');
+  if (images.length === 0) { area.innerHTML = ''; area.appendChild(document.getElementById('emptyState')); return; }
+  area.innerHTML = '';
+  const s = getS();
+  const pages = chunk(images, s.qPerPage);
+
+  const info = document.createElement('div');
+  info.className = 'preview-info';
+  info.innerHTML = `<strong>${pages.length} sayfa</strong> · ${images.length} soru · sayfa başına ${s.qPerPage} · yatay ${s.gapH}px · dikey ${s.gapV}px`;
+  area.appendChild(info);
+
+  // A4 preview boyutları
+  const PAGE_H = 877;
+  const HDR_H_P1 = 110;
+  const HDR_H_REST = 52;
+  const FTR_H = 40;
+  const SIDE_PAD = 22;
+
+  pages.forEach((pageImgs, pi) => {
+    const page = document.createElement('div');
+    page.className = 'a4-page';
+    const isFirst = pi === 0;
+
+    if (isFirst) {
+      const hdr = document.createElement('div');
+      hdr.className = 'mea-header-box';
+      hdr.innerHTML = `<div class="mea-title">${s.ad}</div>`;
+      page.appendChild(hdr);
+      const aciklamaBox = document.createElement('div');
+      aciklamaBox.className = 'mea-aciklama-box';
+      aciklamaBox.innerHTML = `<div class="mea-aciklama-text">${s.aciklama}</div>`;
+      page.appendChild(aciklamaBox);
+    } else {
+      const hdr = document.createElement('div');
+      hdr.className = 'mea-header-box-small';
+      hdr.innerHTML = `<span class="mea-title-small">${s.ad}</span>`;
+      page.appendChild(hdr);
+    }
+
+    // Sütun wrapper
+    const cols = (s.cols === 1 || pageImgs.length === 1) ? 1 : 2;
+    const wrap = document.createElement('div');
+    wrap.className = 'q-columns-wrap' + (cols === 2 && s.divider ? ' has-divider' : '');
+
+    // Yükseklik hesabı
+    const HDR_H = isFirst ? HDR_H_P1 : HDR_H_REST;
+    const usableH = PAGE_H - HDR_H - FTR_H;
+    const rows = Math.ceil(pageImgs.length / cols);
+    // dikey boşluklar rowGap kadar, px cinsinden
+    const cellH = Math.floor((usableH - (rows - 1) * s.gapV) / rows);
+
+    const leftImgs = [], rightImgs = [];
+    pageImgs.forEach((img, qi) => {
+      (cols === 1 || qi % 2 === 0 ? leftImgs : rightImgs).push({ img, qi });
+    });
+
+    const buildCol = (colImgs, side) => {
+      const col = document.createElement('div');
+      col.className = 'q-col ' + side;
+      if (side !== 'single') {
+        if (side === 'left') col.style.paddingRight = s.gapH + 'px';
+        else col.style.paddingLeft = s.gapH + 'px';
+      }
+      col.style.gap = s.gapV + 'px';
+      col.style.display = 'flex'; col.style.flexDirection = 'column';
+
+      colImgs.forEach(({ img, qi }) => {
+        const globalNum = pi * s.qPerPage + qi + 1;
+        const block = document.createElement('div');
+        block.className = 'q-block';
+        block.style.height = cellH + 'px';
+        block.style.marginBottom = '0';
+
+        const lbl = document.createElement('div');
+        lbl.className = 'q-block-label';
+        lbl.textContent = globalNum + '.';
+
+        const el = document.createElement('img');
+        el.className = 'q-block-img';
+        el.src = img.src; el.alt = '';
+        el.style.maxHeight = (cellH - 20) + 'px';
+
+        block.appendChild(lbl); block.appendChild(el);
+        col.appendChild(block);
+      });
+      return col;
+    };
+
+    if (cols === 1) {
+      wrap.appendChild(buildCol(leftImgs, 'single'));
+    } else {
+      wrap.appendChild(buildCol(leftImgs, 'left'));
+      wrap.appendChild(buildCol(rightImgs, 'right'));
+    }
+    page.appendChild(wrap);
+
+    const footer = document.createElement('div');
+    footer.className = 'page-footer';
+    footer.innerHTML = `<div class="page-footer-num">${pi + 1}</div>`;
+    page.appendChild(footer);
+
+    area.appendChild(page);
+  });
+}
+
+// ── Türkçe karakter desteği (İNTERNET GEREKTİRMEZ) ──
+// jsPDF'in dahili fontları (helvetica/times/courier) Türkçe büyük "İ" gibi
+// karakterleri doğru basamaz. İnternetten TTF font indirmek file:// üzerinde
+// CORS tarafından engellendiği için, metni tarayıcının KENDİ sistem fontuyla
+// bir <canvas> üzerine çiziyoruz, sonucu PNG görüntüsüne çeviriyoruz ve bu
+// görüntüyü PDF'e resim olarak gömüyoruz. Bu yöntem tamamen yerel çalışır,
+// hiçbir dış kaynağa veya internet bağlantısına ihtiyaç duymaz.
+
+const _textImgCache = new Map();
+
+// Metni canvas ile render edip PNG görüntüsü olarak PDF'e basan asıl fonksiyon.
+// Her render isteğinde renk de cache key'ine dahil edilir.
+function _measureAndRenderTextColored(text, weight, sizePx, colorRgb) {
+  const key = weight + '|' + sizePx + '|' + colorRgb.join(',') + '|' + text;
+  if (_textImgCache.has(key)) return _textImgCache.get(key);
+
+  const fontSpec = `${weight === 'bold' ? '700' : '400'} ${sizePx}px Arial, "Segoe UI", sans-serif`;
+  const measureCanvas = document.createElement('canvas');
+  const mctx = measureCanvas.getContext('2d');
+  mctx.font = fontSpec;
+  const metrics = mctx.measureText(text);
+  const padding = Math.ceil(sizePx * 0.4);
+  const ascent = metrics.actualBoundingBoxAscent || sizePx * 0.8;
+  const descent = metrics.actualBoundingBoxDescent || sizePx * 0.25;
+  const textW = Math.max(1, Math.ceil(metrics.width));
+  const textH = Math.max(1, Math.ceil(ascent + descent));
+
+  const scale = 4;
+  const canvas = document.createElement('canvas');
+  canvas.width = (textW + padding * 2) * scale;
+  canvas.height = (textH + padding * 2) * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.font = fontSpec;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = `rgb(${colorRgb[0]},${colorRgb[1]},${colorRgb[2]})`;
+  ctx.fillText(text, padding, padding + ascent);
+
+  const result = {
+    dataUrl: canvas.toDataURL('image/png'),
+    widthPx: textW + padding * 2,
+    heightPx: textH + padding * 2,
+    ascentPx: ascent + padding
+  };
+  _textImgCache.set(key, result);
+  return result;
+}
+
+function setPdfFont(pdf, weight) {
+  pdf._currentWeight = weight === 'bold' ? 'bold' : 'normal';
+}
+
+function pdfText(pdf, text) {
+  return text; // Canvas render kullanıldığı için hiçbir karakter değişikliği gerekmez
+}
+
+// Asıl metin çizim fonksiyonu — generatePDF() içinde pdf.text(...) çağrılarının yerine kullanılır
+function pdfDrawText(pdf, text, x, y, opts) {
+  opts = opts || {};
+  const weight = pdf._currentWeight || 'normal';
+  const sizePt = pdf._currentFontSize || 10;
+  const color = pdf._currentTextColor || [0, 0, 0];
+  const sizePx = sizePt * (96 / 72) * 2.2;
+
+  const rendered = _measureAndRenderTextColored(String(text), weight, sizePx, color);
+  const ptPerPx = sizePt / sizePx;
+  const wPt = rendered.widthPx * ptPerPx;
+  const hPt = rendered.heightPx * ptPerPx;
+  const ascentPt = rendered.ascentPx * ptPerPx;
+
+  let drawX = x;
+  if (opts.align === 'center') drawX = x - wPt / 2;
+
+  const drawY = y - ascentPt;
+  pdf.addImage(rendered.dataUrl, 'PNG', drawX, drawY, wPt, hPt);
+}
+
+// pdf.setFontSize / setTextColor sonrası bu bilgileri pdf nesnesinde saklamak için sarmalayıcılar
+function pdfSetFontSize(pdf, size) { pdf._currentFontSize = size; pdf.setFontSize(size); }
+function pdfSetTextColor(pdf, r, g, b) { pdf._currentTextColor = [r, g, b]; pdf.setTextColor(r, g, b); }
+
+// ── PDF ──
+async function generatePDF() {
+  if (!images.length) return;
+  const s = getS();
+  const { jsPDF } = window.jspdf;
+  const ORANGE = [232, 98, 10];
+  const W = 595.28, H = 841.89;
+  const MX = 18, MY = 16; // margin x, y
+
+  const pages = chunk(images, s.qPerPage);
+  showProgress(0, 'Başlatılıyor…');
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+
+  // px → pt oran (preview 620px wide = W-2*MX pt wide)
+  const pxToPt = (W - MX * 2) / (620 - 44); // ≈ 0.974
+
+  const gapH_pt = s.gapH * pxToPt;
+  const gapV_pt = s.gapV * pxToPt;
+
+  for (let pi = 0; pi < pages.length; pi++) {
+    if (pi > 0) pdf.addPage();
+    const pageImgs = pages[pi];
+    const cols = (s.cols === 1 || pageImgs.length === 1) ? 1 : 2;
+    let curY = MY;
+
+    if (pi === 0) {
+      // ── 1. Sayfa: turuncu başlık + açıklama kutusu ──
+      const titleBoxH = 22;
+      pdf.setFillColor(...ORANGE);
+      pdf.roundedRect(MX, curY, W - MX*2, titleBoxH, 5, 5, 'F');
+      setPdfFont(pdf, 'bold'); pdfSetFontSize(pdf, 10); pdfSetTextColor(pdf, 255,255,255);
+      pdfDrawText(pdf, s.ad, W/2, curY + 14, { align: 'center' });
+      curY += titleBoxH + 5;
+
+      const aciklamaBoxH = 28;
+      pdf.setDrawColor(...ORANGE); pdf.setLineWidth(1.2);
+      pdf.roundedRect(MX, curY, W - MX*2, aciklamaBoxH, 5, 5, 'S');
+      setPdfFont(pdf, 'bold'); pdfSetFontSize(pdf, 8.5); pdfSetTextColor(pdf, 30,30,30);
+      pdfDrawText(pdf, s.aciklama, MX + 8, curY + 17);
+      curY += aciklamaBoxH + 8;
+    } else {
+      // ── Diğer sayfalar: kenarlıklı küçük başlık, turuncu metin ──
+      const titleBoxH = 20;
+      pdf.setDrawColor(...ORANGE); pdf.setLineWidth(1.2);
+      pdf.roundedRect(MX, curY, W - MX*2, titleBoxH, 5, 5, 'S');
+      setPdfFont(pdf, 'bold'); pdfSetFontSize(pdf, 9); pdfSetTextColor(pdf, ...ORANGE);
+      pdfDrawText(pdf, s.ad, MX + 8, curY + 13);
+      curY += titleBoxH + 8;
+    }
+
+    // ── Soru alanı ──
+    const usableH = H - curY - 26; // footer için 26pt
+    const usableW = W - MX*2;
+    const colW = cols === 1 ? usableW : (usableW - gapH_pt) / 2;
+    const rows = Math.ceil(pageImgs.length / cols);
+    const rowH = (usableH - (rows - 1) * gapV_pt) / rows;
+    const lblH_pt = 12;
+
+    // Ortadaki dikey çizgi
+    if (cols === 2 && s.divider) {
+      pdf.setDrawColor(236,126,0); pdf.setLineWidth(0.6);
+      pdf.line(W/2, curY, W/2, curY + usableH);
+    }
+
+    const leftImgs = [], rightImgs = [];
+    pageImgs.forEach((img, qi) => {
+      (cols === 1 || qi % 2 === 0 ? leftImgs : rightImgs).push({ img, qi });
+    });
+
+    const drawColumn = async (colImgs, colX, colWidth) => {
+      for (let ri = 0; ri < colImgs.length; ri++) {
+        const { img, qi } = colImgs[ri];
+        const cellY = curY + ri * (rowH + gapV_pt);
+        const globalNum = pi * s.qPerPage + qi + 1;
+        setPdfFont(pdf, 'bold'); pdfSetFontSize(pdf, 10); pdfSetTextColor(pdf, 20,20,20);
+        pdfDrawText(pdf, globalNum + '.', colX, cellY + lblH_pt - 1);
+        const imgArea = { x: colX, y: cellY + lblH_pt, w: colWidth, h: rowH - lblH_pt };
+        const aspect = img.w / img.h;
+        let dw = imgArea.w, dh = imgArea.w / aspect;
+        if (dh > imgArea.h) { dh = imgArea.h; dw = imgArea.h * aspect; }
+        const ox = imgArea.x + (imgArea.w - dw) / 2;
+        const oy = imgArea.y;
+        const fmt = img.src.includes('image/png') ? 'PNG' : 'JPEG';
+        pdf.addImage(img.src, fmt, ox, oy, dw, dh);
+        const pct = Math.round(((pi * s.qPerPage + qi + 1) / images.length) * 100);
+        showProgress(pct, `Sayfa ${pi+1}/${pages.length}, Soru ${pi*s.qPerPage+qi+1}/${images.length}`);
+        await sleep(0);
+      }
+    };
+
+    const leftX = MX;
+    const rightX = MX + colW + gapH_pt;
+    await drawColumn(leftImgs, leftX, colW);
+    if (cols === 2) await drawColumn(rightImgs, rightX, colW);
+
+    // ── Footer ──
+    pdf.setDrawColor(...ORANGE); pdf.setLineWidth(1.2);
+    pdf.line(MX, H-22, W-MX, H-22);
+    pdf.setFillColor(...ORANGE);
+    pdf.circle(W/2, H-13, 8, 'F');
+    setPdfFont(pdf, 'bold'); pdfSetFontSize(pdf, 7.5); pdfSetTextColor(pdf, 255,255,255);
+    pdfDrawText(pdf, String(pi+1), W/2, H-9.5, { align: 'center' });
+  }
+
+  hideProgress();
+  const safeName = (s.ad || 'deneme').replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_');
+  pdf.save(`${safeName}.pdf`);
+}
+
+function showProgress(pct, msg) {
+  document.getElementById('progressWrap').classList.add('show');
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressMsg').textContent = msg;
+}
+function hideProgress() { document.getElementById('progressWrap').classList.remove('show'); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+['qPerPage','colCount','gapH','gapV','showDivider'].forEach(id => {
+  document.getElementById(id).addEventListener('change', renderPreview);
+  document.getElementById(id).addEventListener('input', renderPreview);
+});
+function openMeta() { document.getElementById('metaModal').classList.add('open'); }
+function closeMeta() { document.getElementById('metaModal').classList.remove('open'); }
+document.getElementById('metaModal').addEventListener('click', e => { if (e.target===e.currentTarget) closeMeta(); });
+
+// ── Yardım / Öneri / İletişim ──
+let currentSupportType = 'iletisim';
+const supportTitles = {
+  yardim: '❓ Yardım Talebi',
+  oneri: '💡 Öneri Gönder',
+  iletisim: '✉️ Bizimle İletişime Geçin'
+};
+function setSupportType(type) {
+  currentSupportType = type;
+  document.getElementById('supportModalTitle').textContent = supportTitles[type];
+  ['yardim','oneri','iletisim'].forEach(t => {
+    document.getElementById('typeBtn-' + t).classList.toggle('active', t === type);
+  });
+}
+function openSupport(type) {
+  setSupportType(type || 'iletisim');
+  document.getElementById('supportFormWrap').style.display = 'block';
+  document.getElementById('supportSuccess').classList.remove('show');
+  const errorBox = document.getElementById('supportFormError');
+  errorBox.style.display = 'none';
+  errorBox.textContent = '';
+  ['sName','sEmail','sMessage'].forEach(id => document.getElementById(id).style.borderColor = '');
+  document.getElementById('sMessage').value = '';
+
+  // Giriş yapmış kullanıcı varsa bilgilerini otomatik doldur
+  const user = window.__currentUser;
+  const notice = document.getElementById('supportLoginNotice');
+  if (user) {
+    document.getElementById('sEmail').value = user.email || '';
+    if (user.displayName) document.getElementById('sName').value = user.displayName;
+    notice.style.display = 'none';
+  } else {
+    document.getElementById('sName').value = '';
+    document.getElementById('sEmail').value = '';
+    notice.style.display = 'block';
+  }
+
+  document.getElementById('supportModal').classList.add('open');
+}
+function closeSupport() { document.getElementById('supportModal').classList.remove('open'); }
+document.getElementById('supportModal').addEventListener('click', e => { if (e.target===e.currentTarget) closeSupport(); });
+
+// ── Destek mesajı: Firebase "tickets" koleksiyonuna kaydedilir ──
+// (Aynı koleksiyon admin.html ve dashboard.html tarafından da kullanılır,
+// böylece buradan gönderilen mesajlar kullanıcının kendi panelinde de görünür.)
+async function sendSupportMessage() {
+  const nameInput = document.getElementById('sName');
+  const emailInput = document.getElementById('sEmail');
+  const messageInput = document.getElementById('sMessage');
+  const errorBox = document.getElementById('supportFormError');
+
+  const name = nameInput.value.trim();
+  const email = emailInput.value.trim();
+  const message = messageInput.value.trim();
+
+  errorBox.style.display = 'none';
+  [nameInput, emailInput, messageInput].forEach(el => el.style.borderColor = '');
+
+  // ── Zorunlu alan kontrolü ──
+  const missing = [];
+  if (!name) missing.push(nameInput);
+  if (!email) missing.push(emailInput);
+  if (!message) missing.push(messageInput);
+
+  if (missing.length) {
+    missing.forEach(el => el.style.borderColor = '#c0392b');
+    errorBox.textContent = 'Lütfen Adınız, E-posta ve Mesajınız alanlarının hepsini doldurun.';
+    errorBox.style.display = 'block';
+    missing[0].focus();
+    return;
+  }
+
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailPattern.test(email)) {
+    emailInput.style.borderColor = '#c0392b';
+    errorBox.textContent = 'Lütfen geçerli bir e-posta adresi girin.';
+    errorBox.style.display = 'block';
+    emailInput.focus();
+    return;
+  }
+
+  // Ticket oluşturmak için giriş yapılmış olması gerekir (Firestore Rules bunu zorunlu kılar)
+  const user = window.__currentUser;
+  if (!user) {
+    errorBox.textContent = 'Mesaj gönderebilmek için önce giriş yapmanız veya kayıt olmanız gerekiyor.';
+    errorBox.style.display = 'block';
+    setTimeout(() => {
+      window.location.href = 'login.html';
+    }, 1600);
+    return;
+  }
+
+  const sendBtn = document.querySelector('#supportFormWrap .btn-orange');
+  const originalText = sendBtn.textContent;
+  sendBtn.textContent = 'Gönderiliyor…';
+  sendBtn.disabled = true;
+
+  const typeLabels = { yardim: 'Yardım Talebi', oneri: 'Öneri', iletisim: 'İletişim' };
+
+  try {
+    await window.__addDoc(window.__ticketsCollection(window.__db, "tickets"), {
+      uid: user.uid,
+      userEmail: email,
+      subject: `[Ana Sayfa] ${typeLabels[currentSupportType] || 'Mesaj'} - ${name}`,
+      type: typeLabels[currentSupportType] || currentSupportType,
+      message: message,
+      status: "Bekliyor",
+      createdAt: window.__serverTimestamp()
+    });
+
+    document.getElementById('supportFormWrap').style.display = 'none';
+    document.getElementById('supportSuccess').classList.add('show');
+    nameInput.value = '';
+    emailInput.value = '';
+    messageInput.value = '';
+  } catch (err) {
+    errorBox.textContent = 'Mesaj gönderilemedi: ' + (err.message || 'Bilinmeyen hata') + '. Lütfen tekrar deneyin.';
+    errorBox.style.display = 'block';
+    console.error('Destek mesajı gönderim hatası:', err);
+  } finally {
+    sendBtn.textContent = originalText;
+    sendBtn.disabled = false;
+  }
+}
+
+function chunk(arr, size) { const o=[]; for (let i=0;i<arr.length;i+=size) o.push(arr.slice(i,i+size)); return o; }
+</script>
+</body>
+</html>

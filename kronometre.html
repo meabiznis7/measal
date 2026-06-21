@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="https://measal.com/favicon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="https://measal.com/measal-logo-512.png">
+    <link rel="apple-touch-icon" href="https://measal.com/measal-logo-512.png">
+    <link rel="shortcut icon" href="https://measal.com/favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Measal Kronometre — Pomodoro zamanlayıcı ve süre takibi ile odaklan, istatistiklerini gör.">
+    <link rel="canonical" href="https://measal.com/kronometre.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <title>Measal | Kronometre</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --orange: #E8620A;
+            --orange-light: #FFF0E8;
+            --orange-border: #F0874A;
+            --bg: #f0eeea;
+            --surface: #ffffff;
+            --border: #dedad3;
+            --text: #1a1a1a;
+            --muted: #888;
+            --green: #1f8a4c;
+            --green-light: #e8f7ee;
+            --blue: #2563a8;
+            --blue-light: #e8f1fb;
+            --red: #c0392b;
+        }
+        html, body {
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── HEADER (index ile aynı) ── */
+        header {
+            background: var(--surface);
+            border-bottom: 2px solid var(--orange);
+            padding: 16px 40px;
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 2px 12px rgba(232,98,10,0.08);
+        }
+        .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .logo-text { font-size: 20px; font-weight: 900; letter-spacing: -0.5px; }
+        .logo-text .t-mea { color: #1a1a1a; }
+        .logo-text .t-sal { color: var(--orange); }
+        .nav-right { display: flex; align-items: center; gap: 8px; }
+        .nav-user { font-size: 13.5px; color: var(--muted); font-weight: 500; margin-right: 4px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .nbtn { padding: 9px 22px; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); transition: all 0.15s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .nbtn:hover { border-color: var(--orange); color: var(--orange); }
+        .nbtn.fill { background: var(--orange); color: #fff; border-color: var(--orange); }
+        .nbtn.fill:hover { background: #c4530a; border-color: #c4530a; }
+        .nbtn.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+        .nbtn.ghost:hover { border-color: #c5c0b8; color: var(--text); background: var(--bg); }
+        .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 700; text-decoration: none; }
+        .back-link:hover { color: var(--orange); }
+
+        /* ── LAYOUT ── */
+        .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 40px 80px; }
+        .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; flex-wrap: wrap; gap: 10px; }
+        .page-head h1 { font-size: 26px; font-weight: 900; letter-spacing: -0.6px; margin-bottom: 4px; }
+        .page-head p { font-size: 13.5px; color: var(--muted); }
+
+        .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; align-items: start; }
+        @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+
+        /* ── MODE TABS ── */
+        .mode-tabs { display: flex; gap: 6px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 13px; padding: 5px; margin-bottom: 18px; }
+        .mode-tab { flex: 1; text-align: center; padding: 10px 0; border-radius: 9px; font-size: 13.5px; font-weight: 700; color: var(--muted); cursor: pointer; transition: all 0.15s; user-select: none; }
+        .mode-tab.active { background: var(--orange); color: #fff; box-shadow: 0 4px 14px rgba(232,98,10,0.28); }
+
+        /* ── MAIN TIMER CARD ── */
+        .timer-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 22px; padding: 36px 30px; text-align: center; position: relative; overflow: hidden; }
+        .timer-card.work-state { background: linear-gradient(180deg, #FFF8F4 0%, #ffffff 60%); border-color: var(--orange-border); }
+        .timer-card.break-state { background: linear-gradient(180deg, #F2F9F5 0%, #ffffff 60%); border-color: #b9e4c9; }
+
+        .phase-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 16px; border-radius: 99px; font-size: 12px; font-weight: 800; letter-spacing: 0.03em; margin-bottom: 22px; background: var(--orange-light); color: var(--orange); border: 1px solid var(--orange-border); }
+        .phase-pill.break { background: var(--green-light); color: var(--green); border-color: #b9e4c9; }
+        .phase-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+        .ring-wrap { position: relative; width: 280px; height: 280px; margin: 0 auto 26px; }
+        .ring-wrap svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+        .ring-bg { fill: none; stroke: var(--bg); stroke-width: 12; }
+        .ring-progress { fill: none; stroke: var(--orange); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 0.25s linear, stroke 0.3s; }
+        .ring-progress.break { stroke: var(--green); }
+        .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .time-display { font-size: 56px; font-weight: 900; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; line-height: 1; }
+        .cycle-label { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-top: 8px; }
+
+        .timer-controls { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 4px; }
+        .ctrl-btn { width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: all 0.15s; }
+        .ctrl-btn.primary { width: 68px; height: 68px; background: var(--orange); color: #fff; box-shadow: 0 10px 26px rgba(232,98,10,0.35); font-size: 24px; }
+        .ctrl-btn.primary:hover { background: #c4530a; transform: translateY(-1px); }
+        .ctrl-btn.secondary { background: var(--bg); color: var(--text); border: 1.5px solid var(--border); }
+        .ctrl-btn.secondary:hover { border-color: var(--orange); color: var(--orange); }
+        .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .dots-row { display: flex; gap: 7px; justify-content: center; margin-top: 22px; }
+        .pomo-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); transition: all 0.2s; }
+        .pomo-dot.done { background: var(--orange); }
+        .pomo-dot.current { background: var(--orange); box-shadow: 0 0 0 4px rgba(232,98,10,0.18); }
+
+        /* ── SETTINGS ── */
+        .settings-row { display: flex; gap: 10px; justify-content: center; margin-top: 26px; flex-wrap: wrap; }
+        .settings-toggle { font-size: 12.5px; font-weight: 700; color: var(--muted); background: var(--bg); border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+        .settings-toggle:hover { border-color: var(--orange); color: var(--orange); }
+
+        .settings-panel { display: none; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); text-align: left; }
+        .settings-panel.open { display: block; }
+        .settings-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+        @media (max-width: 560px) { .settings-grid { grid-template-columns: 1fr 1fr; } }
+        .sf-field label { display: block; font-size: 10.5px; font-weight: 800; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .sf-field input { width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 14px; font-family: inherit; background: var(--bg); outline: none; text-align: center; font-weight: 700; }
+        .sf-field input:focus { border-color: var(--orange); background: #fff; }
+        .settings-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .sound-row { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; padding-top: 14px; border-top: 1px dashed var(--border); }
+        .sound-row span { font-size: 13px; font-weight: 600; }
+        .switch { position: relative; width: 42px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .switch-track { position: absolute; inset: 0; background: var(--border); border-radius: 99px; cursor: pointer; transition: 0.2s; }
+        .switch-track::before { content:''; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+        .switch input:checked + .switch-track { background: var(--orange); }
+        .switch input:checked + .switch-track::before { transform: translateX(18px); }
+
+        /* ── STOPWATCH (free mode) ── */
+        .lap-list { margin-top: 18px; max-height: 180px; overflow-y: auto; text-align: left; }
+        .lap-row { display: flex; justify-content: space-between; padding: 9px 4px; font-size: 13px; border-bottom: 1px solid var(--border); }
+        .lap-row:last-child { border-bottom: none; }
+        .lap-row .lap-n { color: var(--muted); font-weight: 700; }
+        .lap-row .lap-t { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+        /* ── SIDE PANEL: STATS ── */
+        .side-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 18px; padding: 22px; margin-bottom: 18px; }
+        .side-card h3 { font-size: 14px; font-weight: 800; margin-bottom: 16px; display: flex; align-items: center; gap: 7px; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .stat-box { background: var(--bg); border-radius: 12px; padding: 14px; text-align: center; }
+        .stat-box .num { font-size: 22px; font-weight: 900; color: var(--orange); font-variant-numeric: tabular-nums; }
+        .stat-box .lbl { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 3px; }
+
+        .streak-row { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--orange-light); border: 1px solid var(--orange-border); border-radius: 12px; padding: 14px; margin-top: 12px; }
+        .streak-row .fire { font-size: 22px; }
+        .streak-row .txt { font-size: 13px; font-weight: 700; color: #9c4a08; }
+        .streak-row .txt b { font-size: 16px; }
+
+        .week-chart { display: flex; align-items: flex-end; gap: 6px; height: 90px; margin-top: 14px; }
+        .week-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+        .week-bar { width: 100%; max-width: 26px; background: var(--orange-light); border-radius: 6px 6px 3px 3px; min-height: 4px; transition: height 0.4s ease; position: relative; }
+        .week-bar.has-data { background: var(--orange); }
+        .week-bar-lbl { font-size: 10px; color: var(--muted); font-weight: 700; }
+
+        .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+        .history-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; background: var(--bg); font-size: 12.5px; }
+        .history-row .hicon { font-size: 15px; flex-shrink: 0; }
+        .history-row .hbody { flex: 1; min-width: 0; }
+        .history-row .htitle { font-weight: 700; }
+        .history-row .hmeta { color: var(--muted); font-size: 11px; }
+        .history-row .hdur { font-weight: 800; color: var(--orange); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+        .history-empty { text-align: center; color: var(--muted); font-size: 12.5px; padding: 24px 10px; }
+
+        .login-gate { max-width: 460px; margin: 80px auto; background: var(--surface); border: 1.5px solid var(--border); border-radius: 18px; padding: 40px 32px; text-align: center; }
+        .login-gate .ico { width: 60px; height: 60px; border-radius: 16px; background: var(--orange-light); display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 18px; }
+        .login-gate h2 { font-size: 19px; font-weight: 800; margin-bottom: 8px; }
+        .login-gate p { font-size: 13.5px; color: var(--muted); margin-bottom: 22px; line-height: 1.6; }
+
+        .toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1a1a1a; color: #fff; padding: 13px 22px; border-radius: 11px; font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.25); opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 500; display: flex; align-items: center; gap: 8px; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        #appArea { display: none; }
+
+        @media (max-width: 600px) {
+            header { padding: 12px 16px; }
+            .wrap { padding: 18px 16px 60px; }
+            .ring-wrap { width: 230px; height: 230px; }
+            .time-display { font-size: 46px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <a href="index.html" class="logo">
+        <img src="logo-icon.svg" alt="measal" style="width:40px;height:40px;border-radius:9px;display:block;">
+        <span class="logo-text"><span class="t-mea">mea</span><span class="t-sal">sal</span></span>
+    </a>
+    <nav class="nav-right">
+        <div id="loggedOutNav" style="display:none; align-items:center; gap:8px;">
+            <a href="login.html" class="nbtn">Giriş Yap</a>
+            <a href="register.html" class="nbtn fill">Kayıt Ol</a>
+        </div>
+        <div id="loggedInNav" style="display:none; align-items:center; gap:8px;">
+            <span class="nav-user" id="navUserName"></span>
+            <a href="dashboard.html" class="nbtn">Mesajlarım</a>
+            <button class="nbtn ghost" id="logoutBtn">Çıkış Yap</button>
+        </div>
+    </nav>
+</header>
+
+<!-- GİRİŞ YAPILMAMIŞSA -->
+<div class="login-gate" id="loginGate" style="display:none;">
+    <div class="ico">⏱</div>
+    <h2>Kronometreyi Kullanmak İçin Giriş Yap</h2>
+    <p>Pomodoro oturumların, istatistiklerin ve günlük serin hesabına kaydedilsin. Giriş yapmadan bu modülü kullanamazsın.</p>
+    <a href="login.html" class="nbtn fill" style="width:100%; justify-content:center; padding:12px;">Giriş Yap</a>
+    <p style="margin-top:14px; font-size:12.5px; color:var(--muted);">Hesabın yok mu? <a href="register.html" style="color:var(--orange); font-weight:700;">Kayıt ol</a></p>
+</div>
+
+<!-- ANA UYGULAMA -->
+<div class="wrap" id="appArea">
+    <div class="top-bar">
+        <a href="index.html" class="back-link">← Modüllere dön</a>
+    </div>
+    <div class="page-head" style="margin-bottom:22px;">
+        <h1>⏱ Kronometre</h1>
+        <p>Pomodoro ile odaklan, ya da serbest kronometreyle süreni takip et.</p>
+    </div>
+
+    <div class="grid">
+        <!-- SOL: TIMER -->
+        <div>
+            <div class="mode-tabs">
+                <div class="mode-tab active" data-mode="pomodoro" id="tabPomodoro">🍅 Pomodoro</div>
+                <div class="mode-tab" data-mode="stopwatch" id="tabStopwatch">⏱ Serbest Kronometre</div>
+            </div>
+
+            <!-- POMODORO CARD -->
+            <div class="timer-card work-state" id="pomodoroCard">
+                <div class="phase-pill" id="phasePill"><span class="dot"></span><span id="phaseLabel">ÇALIŞMA ZAMANI</span></div>
+
+                <div class="ring-wrap">
+                    <svg viewBox="0 0 280 280">
+                        <circle class="ring-bg" cx="140" cy="140" r="124"></circle>
+                        <circle class="ring-progress" id="ringProgress" cx="140" cy="140" r="124"></circle>
+                    </svg>
+                    <div class="ring-center">
+                        <div class="time-display" id="pomoTimeDisplay">25:00</div>
+                        <div class="cycle-label" id="pomoCycleLabel">1. Pomodoro</div>
+                    </div>
+                </div>
+
+                <div class="timer-controls">
+                    <button class="ctrl-btn secondary" id="pomoResetBtn" title="Sıfırla">↺</button>
+                    <button class="ctrl-btn primary" id="pomoStartBtn">▶</button>
+                    <button class="ctrl-btn secondary" id="pomoSkipBtn" title="Bu fazı atla">⏭</button>
+                </div>
+
+                <div class="dots-row" id="pomoDotsRow"></div>
+
+                <div class="settings-row">
+                    <div class="settings-toggle" id="settingsToggle">⚙️ Süreleri Özelleştir</div>
+                </div>
+
+                <div class="settings-panel" id="settingsPanel">
+                    <div class="settings-grid">
+                        <div class="sf-field">
+                            <label>Çalışma (dk)</label>
+                            <input type="number" id="setWork" min="1" max="180" value="25">
+                        </div>
+                        <div class="sf-field">
+                            <label>Kısa Mola (dk)</label>
+                            <input type="number" id="setShortBreak" min="1" max="60" value="5">
+                        </div>
+                        <div class="sf-field">
+                            <label>Uzun Mola (dk)</label>
+                            <input type="number" id="setLongBreak" min="1" max="90" value="15">
+                        </div>
+                    </div>
+                    <div class="sf-field" style="max-width:200px; margin-bottom:14px;">
+                        <label>Kaç Pomodoroda Bir Uzun Mola</label>
+                        <input type="number" id="setLongEvery" min="2" max="12" value="4">
+                    </div>
+                    <div class="sound-row">
+                        <span>🔔 Bitiş Sesi</span>
+                        <label class="switch"><input type="checkbox" id="setSound" checked><span class="switch-track"></span></label>
+                    </div>
+                    <div class="sound-row" style="border-top:none; padding-top:10px;">
+                        <span>↻ Faz Bitince Otomatik Başlat</span>
+                        <label class="switch"><input type="checkbox" id="setAutoStart"><span class="switch-track"></span></label>
+                    </div>
+                    <div class="settings-actions" style="margin-top:14px;">
+                        <button class="nbtn" id="settingsCancelBtn">İptal</button>
+                        <button class="nbtn fill" id="settingsSaveBtn">Kaydet</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STOPWATCH CARD -->
+            <div class="timer-card" id="stopwatchCard" style="display:none;">
+                <div class="phase-pill"><span class="dot"></span>SERBEST KRONOMETRE</div>
+                <div class="ring-wrap">
+                    <div class="ring-center" style="position:relative;">
+                        <div class="time-display" id="swTimeDisplay">00:00.0</div>
+                        <div class="cycle-label" id="swLapCount">0 tur</div>
+                    </div>
+                </div>
+                <div class="timer-controls">
+                    <button class="ctrl-btn secondary" id="swResetBtn" title="Sıfırla">↺</button>
+                    <button class="ctrl-btn primary" id="swStartBtn">▶</button>
+                    <button class="ctrl-btn secondary" id="swLapBtn" title="Tur kaydet">🏁</button>
+                </div>
+                <div class="lap-list" id="lapList"></div>
+            </div>
+        </div>
+
+        <!-- SAĞ: İSTATİSTİKLER -->
+        <div>
+            <div class="side-card">
+                <h3>📊 Bugün</h3>
+                <div class="stat-grid">
+                    <div class="stat-box">
+                        <div class="num" id="statTodayMinutes">0</div>
+                        <div class="lbl">DAKİKA</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="num" id="statTodayPomos">0</div>
+                        <div class="lbl">POMODORO</div>
+                    </div>
+                </div>
+                <div class="streak-row">
+                    <span class="fire">🔥</span>
+                    <span class="txt"><b id="statStreak">0</b> gün üst üste çalışıyorsun</span>
+                </div>
+            </div>
+
+            <div class="side-card">
+                <h3>📅 Bu Hafta</h3>
+                <div class="week-chart" id="weekChart"></div>
+            </div>
+
+            <div class="side-card">
+                <h3>🗂 Son Oturumlar</h3>
+                <div class="history-list" id="historyList">
+                    <div class="history-empty">Henüz tamamlanmış bir oturumun yok.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="kronometre.js"></script>
+</body>
+</html>

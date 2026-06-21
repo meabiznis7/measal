@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="https://measal.com/favicon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="https://measal.com/measal-logo-512.png">
+    <link rel="apple-touch-icon" href="https://measal.com/measal-logo-512.png">
+    <link rel="shortcut icon" href="https://measal.com/favicon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="https://measal.com/measal-logo-512.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="style.css">
+    <title>Measal | Çalışma Paneli</title>
+</head>
+<body>
+
+    <header>
+        <div class="logo"><a href="index.html" style="text-decoration:none;display:flex;align-items:center;gap:10px;"><img src="logo-icon.svg" alt="measal" style="width:38px;height:38px;border-radius:9px;display:block;"><span style="font-size:18px;font-weight:900;letter-spacing:-0.5px;"><span style="color:#1a1a1a;">mea</span><span style="color:#E8620A;">sal</span></span></a></div>
+        <nav class="nav-links">
+            <a href="index.html">Ana Sayfa</a>
+            <span class="nav-user" id="userEmailLabel"></span>
+            <a href="#" id="logoutBtn">Çıkış Yap</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div id="verifyBanner" class="hidden" style="background:var(--yellow-light); border:1px solid #e8d089; color:var(--yellow); border-radius:10px; padding:12px 16px; margin-bottom:20px; font-size:13px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <span>⚠️ E-posta adresiniz henüz doğrulanmadı. Lütfen gelen kutunuzu kontrol edin.</span>
+            <button id="resendVerifyBtn" class="btn btn-ghost btn-sm">Tekrar Gönder</button>
+        </div>
+        <div class="page-title">Mesajlarım</div>
+        <div class="page-sub">Gönderdiğiniz Yardım, Öneri ve İletişim mesajlarını ve durumlarını buradan takip edebilirsiniz.</div>
+
+        <div id="listArea">
+            <div class="loading-state">Yükleniyor...</div>
+        </div>
+    </div>
+
+    <!-- Mesaj Detay / Yazışma Modal -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal">
+            <h2 id="detailSubject">Mesaj</h2>
+            <div class="ticket-tags mt-12" style="margin-bottom:14px;">
+                <span class="badge badge-medium" id="detailType"></span>
+                <span class="badge" id="detailStatus"></span>
+            </div>
+
+            <div class="form-field">
+                <label>İlk Mesajınız</label>
+                <div id="detailMessage" style="font-size:13.5px; line-height:1.6; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px 14px; white-space:pre-wrap;"></div>
+            </div>
+
+            <div id="threadArea" class="thread"></div>
+
+            <div id="replyArea"></div>
+
+            <div class="modal-actions">
+                <button class="btn btn-ghost" id="closeDetailBtn">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import {
+            auth, db, onAuthStateChanged, signOut, sendEmailVerification,
+            collection, query, where, orderBy, onSnapshot, doc, addDoc, updateDoc, serverTimestamp
+        } from "./firebase-config.js?v=2";
+
+        const userEmailLabel = document.getElementById("userEmailLabel");
+        const listArea = document.getElementById("listArea");
+
+        const detailModal = document.getElementById("detailModal");
+        const detailSubject = document.getElementById("detailSubject");
+        const detailType = document.getElementById("detailType");
+        const detailStatus = document.getElementById("detailStatus");
+        const detailMessage = document.getElementById("detailMessage");
+        const threadArea = document.getElementById("threadArea");
+        const replyArea = document.getElementById("replyArea");
+        const closeDetailBtn = document.getElementById("closeDetailBtn");
+
+        let currentUser = null;
+        let myTickets = [];
+        let activeTicketId = null;
+        let unsubMessages = null;
+
+        function fmtDate(ts) {
+            if (!ts) return "—";
+            const d = ts.toDate ? ts.toDate() : new Date(ts);
+            return d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement("div");
+            div.textContent = str || "";
+            return div.innerHTML;
+        }
+
+        function statusBadgeClass(status) {
+            if (status === "Yanıtlandı") return "badge-open";
+            if (status === "Kapalı") return "badge-closed";
+            return "badge-pending";
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            // Firebase'den güncel emailVerified bilgisini çek
+            await user.reload();
+            const freshUser = auth.currentUser;
+
+            // E-posta/şifre kullanıcısı ve doğrulanmamışsa → çıkart ve login'e gönder
+            const isPasswordUser = freshUser.providerData.some(p => p.providerId === "password");
+            if (isPasswordUser && !freshUser.emailVerified) {
+                await signOut(auth);
+                window.location.href = "login.html?verify=1";
+                return;
+            }
+
+            currentUser = freshUser;
+            userEmailLabel.textContent = freshUser.email;
+            document.getElementById("verifyBanner").classList.toggle("hidden", freshUser.emailVerified);
+            loadTickets();
+        });
+
+        document.getElementById("resendVerifyBtn").addEventListener("click", async () => {
+            const btn = document.getElementById("resendVerifyBtn");
+            btn.disabled = true;
+            btn.textContent = "Gönderiliyor...";
+            try {
+                await sendEmailVerification(currentUser);
+                btn.textContent = "Gönderildi!";
+            } catch (err) {
+                btn.textContent = "Tekrar Gönder";
+                alert("Gönderilemedi: " + err.message);
+            } finally {
+                setTimeout(() => { btn.disabled = false; btn.textContent = "Tekrar Gönder"; }, 4000);
+            }
+        });
+
+        function loadTickets() {
+            const q = query(
+                collection(db, "tickets"),
+                where("uid", "==", currentUser.uid),
+                orderBy("createdAt", "desc")
+            );
+            onSnapshot(q, (snap) => {
+                myTickets = [];
+                snap.forEach(docSnap => myTickets.push({ id: docSnap.id, ...docSnap.data() }));
+                renderList();
+            }, (err) => {
+                listArea.innerHTML = `<div class="empty-state"><div class="emoji">⚠️</div><h2>Mesajlar yüklenemedi</h2><p>${escapeHtml(err.message)}</p></div>`;
+            });
+        }
+
+        function renderList() {
+            if (myTickets.length === 0) {
+                listArea.innerHTML = `
+                    <div class="empty-state">
+                        <div class="emoji">📭</div>
+                        <h2>Henüz mesajınız yok</h2>
+                        <p>Ana sayfadaki "İletişim" butonundan Yardım, Öneri veya İletişim mesajı gönderebilirsiniz.</p>
+                    </div>`;
+                return;
+            }
+
+            listArea.innerHTML = `<div class="ticket-list">${myTickets.map(t => {
+                const hasUnread = t.unreadByUser === true;
+                return `
+                <div class="ticket-row${hasUnread ? ' ticket-row-new' : ''}" data-id="${t.id}">
+                    <div class="ticket-main">
+                        <div class="ticket-subject">${hasUnread ? '<span class="new-dot"></span>' : ''}${escapeHtml(t.subject || "Konu yok")}</div>
+                        <div class="ticket-meta">
+                            <span>${fmtDate(t.createdAt)}</span>
+                        </div>
+                    </div>
+                    <div class="ticket-tags">
+                        <span class="badge badge-medium">${escapeHtml(t.type || '')}</span>
+                        ${hasUnread
+                            ? '<span class="badge badge-unread">💬 Yeni Yanıt</span>'
+                            : `<span class="badge ${statusBadgeClass(t.status)}">${escapeHtml(t.status || 'Bekliyor')}</span>`
+                        }
+                    </div>
+                </div>
+            `}).join("")}</div>`;
+
+            listArea.querySelectorAll(".ticket-row").forEach(row => {
+                row.addEventListener("click", () => openDetail(row.dataset.id));
+            });
+        }
+
+        function openDetail(id) {
+            const t = myTickets.find(x => x.id === id);
+            if (!t) return;
+            activeTicketId = id;
+
+            detailSubject.textContent = t.subject || "Mesaj";
+            detailType.textContent = t.type || "";
+            detailStatus.textContent = t.status || "Bekliyor";
+            detailStatus.className = "badge " + statusBadgeClass(t.status);
+            detailMessage.textContent = t.message || "";
+
+            if (t.unreadByUser) {
+                updateDoc(doc(db, "tickets", id), { unreadByUser: false });
+                t.unreadByUser = false;
+            }
+
+            renderReplyBox(t);
+            listenMessages(id);
+            detailModal.classList.add("open");
+        }
+
+        function renderReplyBox(t) {
+            const closed = t.status === "Kapalı";
+            if (closed) {
+                replyArea.innerHTML = `<p style="font-size:12.5px; color:var(--muted); margin-top:14px;">Bu mesaj kapatıldı. Yeni mesaj gönderemezsiniz.</p>`;
+                return;
+            }
+            replyArea.innerHTML = `
+                <div class="reply-box">
+                    <textarea id="replyText" placeholder="Devam mesajı yazın..."></textarea>
+                    <button class="btn btn-orange" id="sendReplyBtn">Gönder</button>
+                </div>
+            `;
+            document.getElementById("sendReplyBtn").addEventListener("click", sendReply);
+        }
+
+        async function sendReply() {
+            const textEl = document.getElementById("replyText");
+            const text = textEl.value.trim();
+            if (!text || !activeTicketId) return;
+
+            const sendBtn = document.getElementById("sendReplyBtn");
+            sendBtn.disabled = true;
+            sendBtn.textContent = "Gönderiliyor...";
+
+            try {
+                await addDoc(collection(db, "tickets", activeTicketId, "messages"), {
+                    senderId: currentUser.uid,
+                    senderEmail: currentUser.email,
+                    senderName: currentUser.displayName || currentUser.email,
+                    isAdmin: false,
+                    text,
+                    createdAt: serverTimestamp()
+                });
+                await updateDoc(doc(db, "tickets", activeTicketId), {
+                    unreadByAdmin: true,
+                    unreadByUser: false
+                });
+                textEl.value = "";
+            } catch (err) {
+                alert("Mesaj gönderilemedi: " + err.message);
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = "Gönder";
+            }
+        }
+
+        function listenMessages(ticketId) {
+            if (unsubMessages) unsubMessages();
+            const q = query(collection(db, "tickets", ticketId, "messages"), orderBy("createdAt", "asc"));
+            unsubMessages = onSnapshot(q, (snap) => {
+                const msgs = [];
+                snap.forEach(docSnap => msgs.push(docSnap.data()));
+
+                if (msgs.length === 0) {
+                    threadArea.innerHTML = `<p style="font-size:12.5px; color:var(--muted); margin-top:14px;">Henüz yanıt yok.</p>`;
+                    return;
+                }
+
+                threadArea.innerHTML = msgs.map(m => `
+                    <div class="msg ${m.isAdmin ? 'admin' : 'user'}">
+                        <div class="msg-meta">${escapeHtml(m.isAdmin ? 'Destek Ekibi' : (m.senderName || 'Siz'))} · ${fmtDate(m.createdAt)}</div>
+                        ${escapeHtml(m.text)}
+                    </div>
+                `).join("");
+            });
+        }
+
+        closeDetailBtn.addEventListener("click", () => {
+            detailModal.classList.remove("open");
+            if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+            activeTicketId = null;
+        });
+        detailModal.addEventListener("click", (e) => {
+            if (e.target === detailModal) closeDetailBtn.click();
+        });
+
+        document.getElementById("logoutBtn").addEventListener("click", async (e) => {
+            e.preventDefault();
+            await signOut(auth);
+            window.location.href = "login.html";
+        });
+    </script>
+</body>
+</html>
